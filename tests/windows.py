@@ -150,6 +150,8 @@ def closeWindow(process):
 
 
 def begin(*arguments, appdata="appdata"):
+    if appdata is None:
+        return subprocess.Popen([EXE, *arguments])
     os.makedirs(OUT + "/" + appdata, exist_ok=True)
     return subprocess.Popen([EXE, *arguments], env=dict(os.environ, APPDATA=OUT + "\\" + appdata))
 
@@ -295,8 +297,11 @@ try:
     defaultPlayer.ENDINGS = (".kinomatetest",)
     vlc = PlayerFactory().getPlayerPathForNewPerson() or ""
     ok("VLC user: Kinomate finds the VLC that opens their videos", vlc.lower().endswith("vlc.exe"), vlc)
-    os.makedirs(OUT + "/appdata-vlc/vlc", exist_ok=True)
-    with open(OUT + "/appdata-vlc/vlc/vlcrc", "w", encoding="utf-8") as file:
+    real = os.environ["APPDATA"]  # VLC always uses the real folder
+    if os.environ.get("GITHUB_ACTIONS") != "true":
+        raise SystemExit("The VLC part changes your own VLC settings, so it only runs at GitHub")
+    os.makedirs(real + "/vlc", exist_ok=True)
+    with open(real + "/vlc/vlcrc", "w", encoding="utf-8") as file:
         file.write("[qt]\nqt-privacy-ask=0\n[core]\naout=adummy\n")  # Someone who uses VLC has answered that question before
     others = subprocess.Popen([sys.executable, HERE + "/friend.py", PORT, "vlc", OUT + "/friend-vlc.log", "Sam"], stdin=subprocess.PIPE, text=True)
     helpers.append(others)
@@ -305,7 +310,7 @@ try:
         others.stdin.write(command + "\n")
         others.stdin.flush()
 
-    kinomate = begin("-a", "127.0.0.1:" + PORT, "-n", "You", "-r", "vlc", "--player-path", vlc, OUT + "\\media\\clip2.mkv", appdata="appdata-vlc")
+    kinomate = begin("-a", "127.0.0.1:" + PORT, "-n", "You", "-r", "vlc", "--player-path", vlc, OUT + "\\media\\clip2.mkv", appdata=None)
     app = window(kinomate)
     ok("VLC user: the room opens", enter(app))
     ok("VLC user: VLC opens", until(lambda: running("vlc.exe"), 15) and not running("mpv.exe"))
@@ -335,7 +340,7 @@ try:
     closeWindow(kinomate)
     ended = until(lambda: kinomate.poll() is not None, 15)
     ok("VLC user: closes without a crash", ended and kinomate.returncode == 0, "exit code %s" % kinomate.returncode)
-    errors = glob.glob(OUT + "/appdata*/kinomate-errors.log")
+    errors = glob.glob(OUT + "/appdata*/kinomate-errors.log") + glob.glob(real + "/kinomate-errors.log")
     ok("no errors were written down", not errors, open(errors[0], encoding="utf-8").read()[-3000:] if errors else "")
 finally:
     for process in helpers + ([kinomate] if kinomate and kinomate.poll() is None else []):

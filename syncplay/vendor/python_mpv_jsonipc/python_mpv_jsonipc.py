@@ -218,13 +218,19 @@ class MPVProcess:
 
         self._start_process(ipc_socket, args, env=env)
 
+    def _ipc_exists(self, ipc_socket):
+        """On Windows os.path.exists opens the pipe, and that takes the place of the real connection. (Syncplay change)"""
+        if os.name == "nt":
+            return ipc_socket.rsplit("\\", 1)[1] in os.listdir("\\\\.\\pipe\\")
+        return os.path.exists(ipc_socket)
+
     def _start_process(self, ipc_socket, args, env):
         self.process = subprocess.Popen(args, env=env)
         ipc_exists = False
         for _ in range(300): # Give MPV 30 seconds to start, a slow PC needs more than 10. (Syncplay change)
             time.sleep(0.1)
             self.process.poll()
-            if os.path.exists(ipc_socket):
+            if self._ipc_exists(ipc_socket):
                 ipc_exists = True
                 log.debug("Found MPV socket.")
                 break
