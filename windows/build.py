@@ -1,0 +1,47 @@
+"""Makes dist/Kinomate/Kinomate.exe. Run on Windows, in the main folder: python windows/build.py
+After that, windows/installer.iss (Inno Setup 6.5 or newer) makes the installer from it."""
+import importlib.metadata
+import os
+import re
+import shutil
+import sys
+
+import PyInstaller.__main__
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+os.chdir(ROOT)
+sys.path.insert(0, ROOT)
+from syncplay import kinomate_version
+
+numbers = tuple(int(number) for number in (kinomate_version + ".0.0.0").split(".")[:4])
+os.makedirs("build", exist_ok=True)
+with open("build/version.txt", "w", encoding="utf-8") as file:
+    file.write("""VSVersionInfo(ffi=FixedFileInfo(filevers={0}, prodvers={0}), kids=[
+StringFileInfo([StringTable('040904B0', [StringStruct('ProductName', 'Kinomate'), StringStruct('FileDescription', 'Kinomate'),
+StringStruct('ProductVersion', '{1}'), StringStruct('FileVersion', '{1}'), StringStruct('LegalCopyright', 'GPL-3.0, built on Syncplay')])]),
+VarFileInfo([VarStruct('Translation', [1033, 1200])])])""".format(numbers, kinomate_version))
+
+arguments = ["syncplayClient.py", "--name", "Kinomate", "--windowed", "--noconfirm", "--clean",
+             "--icon", "syncplay/resources/icon.ico", "--version-file", "build/version.txt",
+             "--add-data", "syncplay/resources;resources", "--exclude-module", "tkinter"]
+# Syncplay finds these while running, so PyInstaller can't see that they are needed
+for module in ("PySide6.QtCore", "PySide6.QtGui", "PySide6.QtWidgets", "service_identity", "win32event", "win32api", "win32con", "win32gui"):
+    arguments += ["--hidden-import", module]
+PyInstaller.__main__.run(arguments)
+
+# Everyone's licence goes along with their work
+target = os.path.join("dist", "Kinomate", "licences")
+os.makedirs(target)
+for name in ("LICENSE", "NOTICE.md", "LICENSES/Apache-2.0.txt"):
+    shutil.copy(name, target)
+shutil.copy(os.path.join(sys.base_prefix, "LICENSE.txt"), os.path.join(target, "Python.txt"))
+count = 0
+for package in importlib.metadata.distributions():
+    for path in package.files or []:
+        if re.search(r"(licen[cs]e|copying|notice)", path.name, re.I) and path.suffix.lower() in ("", ".txt", ".md", ".rst", ".apache", ".bsd"):
+            source = str(path.locate())
+            if os.path.isfile(source):
+                shutil.copy(source, os.path.join(target, "{}-{}".format(package.metadata["Name"], path.name)))
+                count += 1
+assert count > 5, "The licences of the packages were not found"
+print("Kinomate {} is in dist/Kinomate, with {} licence files".format(kinomate_version, count))

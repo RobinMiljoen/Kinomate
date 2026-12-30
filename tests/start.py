@@ -23,5 +23,5 @@ def run(self): QtCore.QTimer.singleShot(500,go); return old(self)
 G.GuiConfiguration.run=run
 try: c=ConfigurationGetter().getConfiguration()
 except SystemExit: ok('closing it stops the program',mode=='close'); sys.exit(bool(bad))
-ok('name, room, server and mpv are right',(c['name'],c['room'],c['host'],int(c['port']))==(('tester','movie night','own.example',1234) if mode=='settings' else ('tester','movie night','syncplay.pl',8997)) and c['playerPath'].endswith('mpv'))
+ok('name, room, server and mpv are right',(c['name'],c['room'],c['host'],int(c['port']))==(('tester','movie night','own.example',1234) if mode=='settings' else ('tester','movie night','syncplay.pl',8997)) and os.path.basename(c['playerPath']).lower() in ('mpv','mpv.exe'))
 os._exit(bool(bad))

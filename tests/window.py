@@ -17,7 +17,9 @@ def ok(what,right):
     if not right: bad.append(what)
 fr=subprocess.Popen([sys.executable,os.path.dirname(os.path.abspath(__file__))+'/friend.py',port,'room',out+'.friend'],stdin=subprocess.PIPE,text=True)
 def F(x): fr.stdin.write(x+'\n'); fr.stdin.flush()
-def kids(): return [int(l.split()[0]) for l in subprocess.run(['ps','-o','pid=,stat=,comm=','--ppid',str(os.getpid())],capture_output=True,text=True).stdout.splitlines() if l.split()[2]=='mpv' and l.split()[1][0]!='Z']
+def kids():
+    if os.name=='nt': return [int(l.split('","')[1]) for l in subprocess.run(['tasklist','/FI','IMAGENAME eq mpv.exe','/FO','CSV','/NH'],capture_output=True,text=True).stdout.splitlines() if l.startswith('"')]
+    return [int(l.split()[0]) for l in subprocess.run(['ps','-o','pid=,stat=,comm=','--ppid',str(os.getpid())],capture_output=True,text=True).stdout.splitlines() if l.split()[2]=='mpv' and l.split()[1][0]!='Z']
 def name(): return ((c.userlist.currentUser.file or {}).get('path') or '')
 def people(): return [tuple(gui.peopleList.item(i).data(256+k) for k in range(3)) for i in range(gui.peopleList.count())]
 def chat(): return gui.chatBox.toPlainText()

@@ -3,6 +3,7 @@
 import os
 import random
 import re
+import shutil
 import sys
 import time
 import subprocess
@@ -102,7 +103,9 @@ class MpvPlayer(BasePlayer):
                 return playerPath
         if os.path.isfile(playerPath) and os.access(playerPath, os.X_OK):  # Not a folder called mpv
             return playerPath
-        for path in os.environ['PATH'].split(':'):
+        if isWindows():
+            return shutil.which(playerPath if playerPath.lower().endswith(".exe") else playerPath + ".exe")
+        for path in os.environ['PATH'].split(os.pathsep):
             path = os.path.join(os.path.realpath(path), playerPath)
             if os.path.isfile(path) and os.access(path, os.X_OK):
                 return path

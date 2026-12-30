@@ -15,4 +15,4 @@ class H(http.server.BaseHTTPRequestHandler):
             f=open(V,'rb'); f.seek(a)
             try: s.wfile.write(f.read(e-a+1))
             except OSError: pass
-http.server.ThreadingHTTPServer(('127.0.0.1',21470),H).serve_forever()
+http.server.ThreadingHTTPServer(('127.0.0.1',int(os.environ.get('WEBPORT','21470'))),H).serve_forever()

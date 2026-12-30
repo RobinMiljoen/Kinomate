@@ -32,7 +32,7 @@ class ConfigurationGetter(object):
             "room": "",
             "roomList": [],
             "password": None,
-            "playerPath": None,
+            "playerPath": utils.getOwnPlayerPath(),
             "perPlayerArguments": None,
             "mediaSearchDirectories": None,
             "sharedPlaylistEnabled": True,

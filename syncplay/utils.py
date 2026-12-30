@@ -1,3 +1,4 @@
+# Changed for Kinomate in 2026, see NOTICE.md. The changes are GPL-3.0, the original is Apache-2.0
 import ast
 import atexit
 import datetime
@@ -193,6 +194,12 @@ def findWorkingDir():
     return path
 
 
+def getOwnPlayerPath():
+    """The mpv that Kinomate's installer for Windows puts next to it. None if there is none."""
+    path = os.path.join(os.path.dirname(sys.executable), "mpv", "mpv.exe")
+    return path if isWindows() and getattr(sys, 'frozen', '') and os.path.isfile(path) else None
+
+
 def getResourcesPath():
     if isWindows():
         return findWorkingDir() + "\\resources\\"
@@ -217,13 +224,14 @@ def parseCommandLineString(s):
     return arsToReturn
 
 def blackholeStdoutForFrozenWindow():
-    if getattr(sys, 'frozen', '') == "windows_exe":
+    # An app without a console has nowhere to show errors, so they go to a file
+    if getattr(sys, 'frozen', '') == "windows_exe" or (getattr(sys, 'frozen', '') and sys.stderr is None):
         class Stderr(object):
             softspace = 0
             _file = None
             _error = None
 
-            def write(self, text, fname='.syncplay.log'):
+            def write(self, text, fname='kinomate-errors.log'):
                 if self._file is None and self._error is None:
                     if os.name != 'nt':
                         path = os.path.join(os.getenv('HOME', '.'), fname)
