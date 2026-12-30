@@ -19,12 +19,14 @@ class PlayerFactory(object):
     def getPlayerPathForNewPerson(self):
         """The player this person already uses, if we can control it. Otherwise the mpv that came with Kinomate, or the first one found."""
         for path in getDefaultPlayerPaths():
-            if self.getPlayerByPath(path):
-                return self.getExpandedPlayerPathByPath(path)
+            player = self.getPlayerByPath(path)
+            # MPlayer only starts together with a file, so someone who just joins a room can't use it
+            if player and not player.getPlayerPathErrors(path, None):
+                return player.getExpandedPath(path)
         if getOwnPlayerPath():
             return getOwnPlayerPath()
         for path in self.getAvailablePlayerPaths():
-            if os.path.isfile(path):
+            if os.path.isfile(path) and not self.getPlayerByPath(path).getPlayerPathErrors(path, None):
                 return path
         return None
 

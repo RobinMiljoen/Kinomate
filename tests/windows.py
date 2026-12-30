@@ -7,6 +7,7 @@ import re
 import subprocess
 import sys
 import time
+import winreg
 
 import imageio_ffmpeg
 import win32clipboard
@@ -100,7 +101,7 @@ def element(app, kind, name, seconds=8):
     """A button or field in one of Kinomate's own windows, by the text a person sees."""
     def look():
         for top in app.windows():
-            for found in top.descendants(control_type=kind):
+            for found in top.descendants(control_type=kind) + (top.descendants(control_type="CheckBox") if kind == "Button" else []):
                 if re.fullmatch(name, found.window_text().replace("&", "")) and found.is_visible():
                     return found
     return until(look, seconds)
@@ -111,7 +112,10 @@ def click(app, name, seconds=8):
     if not found:
         ok("there is a button " + name, False)
         return False
-    found.invoke()
+    if found.element_info.control_type == "CheckBox":  # I'm ready stays pressed, Windows calls that a CheckBox
+        found.toggle()
+    else:
+        found.invoke()
     return True
 
 
@@ -187,7 +191,10 @@ try:
     fields[1].set_edit_text("test")
     until(lambda: join.is_enabled(), 5)
     join.invoke()
-    ok("joins the room", until(lambda: '"You"' in friendLog(), 25))
+    joined = until(lambda: '"You"' in friendLog(), 25)
+    ok("joins the room", joined)
+    if not joined:
+        raise SystemExit("Nothing after this can work without being in the room")
     ok("its own mpv opens", until(lambda: running("mpv.exe"), 15))
     path = subprocess.run(["powershell", "-NoProfile", "(Get-Process mpv).Path"], capture_output=True, text=True).stdout.strip()
     ok("and it is the one from the installer", path.lower().startswith(os.path.dirname(EXE).lower()), path)
@@ -267,6 +274,9 @@ try:
 
     # Someone who already uses VLC. Installed only now, so the part above was a PC without a known player.
     print(subprocess.run("choco install vlc -y --no-progress", shell=True, capture_output=True, text=True).stdout[-300:], flush=True)
+    for ending in (".mkv", ".mp4"):  # This person opens videos with VLC
+        with winreg.CreateKey(winreg.HKEY_CURRENT_USER, "Software\\Classes\\" + ending) as key:
+            winreg.SetValueEx(key, "", 0, winreg.REG_SZ, "VLC" + ending)
     os.makedirs(OUT + "/appdata-vlc/vlc", exist_ok=True)
     with open(OUT + "/appdata-vlc/vlc/vlcrc", "w", encoding="utf-8") as file:
         file.write("[qt]\nqt-privacy-ask=0\n[core]\naout=adummy\n")  # Someone who uses VLC has answered that question before

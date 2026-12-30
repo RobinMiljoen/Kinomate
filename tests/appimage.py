@@ -60,6 +60,7 @@ subprocess.run(["ffmpeg", "-v", "error", "-f", "lavfi", "-i", "testsrc=s=320x180
 server = subprocess.Popen([sys.executable, os.path.dirname(HERE) + "/syncplayServer.py", "--port", "19170", "--ipv4-only"], stdout=subprocess.DEVNULL)
 time.sleep(2)
 friend = subprocess.Popen([sys.executable, HERE + "/friend.py", "19170", "room", work + "/friend.log", "Sam"], stdin=subprocess.PIPE, text=True)
+assert until(lambda: os.path.isfile(work + "/friend.log") and "hello" in log(), 15), "The pretend friend did not get in the room"
 environment = dict(os.environ, HOME=work, XDG_CONFIG_HOME=work + "/config", XDG_DATA_HOME=work + "/data", XDG_RUNTIME_DIR=work + "/run", QT_QPA_PLATFORM="offscreen", LANG="C.UTF-8")
 with open(work + "/app.log", "w") as output:
     kinomate = subprocess.Popen([app, "-a", "127.0.0.1:19170", "-n", "You", "-r", "room", work + "/clip.mkv", "--", "--vo=null", "--ao=null"],
@@ -70,7 +71,7 @@ try:
     ok("one mpv", len(players) == 1, players)
     if players:
         with open("/proc/%d/environ" % players[0], "rb") as file:
-            ok("the player gets the computer's own libraries", b"_internal" not in file.read())
+            ok("the player gets the computer's own libraries", b"/_internal" not in file.read())
     tell("play")
     time.sleep(4)
     ok("plays along", (mpv("time-pos") or 0) > 2, mpv("time-pos"))

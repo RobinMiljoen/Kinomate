@@ -23,6 +23,7 @@ Every changed Python file says so at the top. The exact changes: `git diff 99323
 - `ui/gui.py`, `ui/GuiConfiguration.py`, `ui/ConfigurationGetter.py`: the new buttons and the link bar, own name, no check for Syncplay updates
 - `players/mpv.py`: also, a folder called mpv is no longer taken for the player, and finding mpv on Windows
 - `players/playerFactory.py`: starts with the player someone already uses
+- `players/mplayer.py`: no longer takes Windows Media Player for MPlayer
 - `ep_client.py`, `utils.py`: the Linux download starts players with the computer's own libraries
 - `utils.py`: finds the mpv from our installer, and writes errors to a file when there is no console
 - `messages.py`, `messages_en.py`, `__init__.py`: our name and new texts

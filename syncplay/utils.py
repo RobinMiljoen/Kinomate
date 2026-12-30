@@ -195,8 +195,15 @@ def findWorkingDir():
 
 
 def restoreLibraryPath():
-    """The Linux download has its own libraries. The player and other programs we start must not get those, but the computer's."""
+    """The Linux download has its own libraries and Qt. The player and other programs we start must not get those, but the computer's."""
     if isLinux() and getattr(sys, 'frozen', ''):
+        from PySide6.QtCore import QCoreApplication
+        for name in ("QT_PLUGIN_PATH", "QML2_IMPORT_PATH"):
+            path = os.environ.get(name, "")
+            if path.startswith(sys._MEIPASS):
+                if name == "QT_PLUGIN_PATH":
+                    QCoreApplication.addLibraryPath(path)  # Kinomate itself still needs them
+                del os.environ[name]
         original = os.environ.pop("LD_LIBRARY_PATH_ORIG", None)
         if original is None:
             os.environ.pop("LD_LIBRARY_PATH", None)

@@ -14,6 +14,9 @@ def default(mkv,mp4=''):
 for what,args,right in (('VLC is the default',('vlc','vlc'),'vlc'),('mpv is the default',('mpv','vlc'),'mpv'),('a player we cannot control, so mpv',('haruna','haruna'),'mpv'),('only mp4 has a default we know',('haruna','vlc'),'vlc'),
     ('VLC from Flatpak cannot be controlled, so mpv',('flat','flat'),'mpv'),('a broken menu entry',('broken','empty'),'mpv'),('an entry that is gone',('gone',''),'mpv'),('no default at all',('',''),'mpv')):
     got=os.path.basename(default(*args)); bad+=got!=right; print('ok  ' if got==right else 'FAIL','player:',what,'->',got)
+from syncplay.players.mplayer import MplayerPlayer
+open(T+'/bin/wmplayer.exe','w').write(''); right=not MplayerPlayer.isValidPlayerPath(T+'/bin/wmplayer.exe'); bad+=not right; print('ok  ' if right else 'FAIL','player: Windows Media Player is not MPlayer')
+open(T+'/bin/mplayer','w').write('#!/bin/sh\n'); os.chmod(T+'/bin/mplayer',0o755); entry('mplayer','Exec=mplayer %U'); got=os.path.basename(default('mplayer','mplayer')); bad+=got!='mpv'; print('ok  ' if got=='mpv' else 'FAIL','player: MPlayer needs a file to start, so mpv ->',got); os.remove(T+'/bin/mplayer')
 default('vlc','vlc'); os.environ['XDG_CONFIG_HOME']=T+'/config'; ini=T+'/config/kinomate.ini'
 def config():
     sys.argv=['x','--no-gui','-n','a','-r','b','--no-store','x.mkv']; return ConfigurationGetter().getConfiguration()['playerPath']

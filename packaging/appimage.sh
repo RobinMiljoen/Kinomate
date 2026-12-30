@@ -7,6 +7,14 @@ mkdir -p build; D=build/Kinomate.AppDir; rm -rf "$D"
 get https://github.com/AppImage/appimagetool/releases/download/1.9.1/appimagetool-x86_64.AppImage build/appimagetool ed4ce84f0d9caff66f50bcca6ff6f35aae54ce8135408b3fa33abfc3cb384eb0
 get https://github.com/AppImage/type2-runtime/releases/download/20251108/runtime-x86_64 build/runtime 2fca8b443c92510f1483a883f60061ad09b46b978b2631c807cd873a47ec260d
 cp -a dist/Kinomate "$D"
+# These must come from the computer itself, or graphics and fonts can break. The list is AppImage's own:
+# https://github.com/AppImageCommunity/pkg2appimage/blob/master/excludelist
+for name in libX11-xcb.so.1 libX11.so.6 libcom_err.so.2 libexpat.so.1 libfontconfig.so.1 libfreetype.so.6 libfribidi.so.0 \
+            libgbm.so.1 libgcc_s.so.1 libgpg-error.so.0 libharfbuzz.so.0 libstdc++.so.6 libuuid.so.1 libz.so.1; do
+  rm -f "$D/_internal/$name"
+done
+# Old GTK from the computer that builds this, only for the look of file windows on GNOME
+rm -f "$D"/_internal/libgtk-3* "$D"/_internal/libgdk* "$D"/_internal/PySide6/Qt/plugins/platformthemes/libqgtk3.so
 ln -s Kinomate "$D/AppRun"
 cp syncplay/resources/hicolor/256x256/apps/syncplay.png "$D/kinomate.png"
 cat > "$D/kinomate.desktop" <<X
