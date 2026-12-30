@@ -1,3 +1,4 @@
+# Changed for MiruTomo in 2026, see NOTICE.md. The changes are GPL-3.0, the original is Apache-2.0
 
 import os
 import re
@@ -12,7 +13,7 @@ from platform import python_version
 
 from twisted.internet import task
 
-from syncplay import utils, constants, version, revision, release_number
+from syncplay import utils, constants, version, revision, mirutomo_version
 from syncplay.messages import getMessage
 from syncplay.ui.consoleUI import ConsoleUI
 from syncplay.utils import resourcespath
@@ -145,7 +146,7 @@ class AboutDialog(QtWidgets.QDialog):
             if isWindows():
                 self.setWindowFlags(self.windowFlags() & ~Qt.WindowContextHelpButtonHint)
         self.setWindowIcon(QtGui.QPixmap(resourcespath + 'syncplay.png'))
-        nameLabel = QtWidgets.QLabel("<center><strong>Syncplay</strong></center>")
+        nameLabel = QtWidgets.QLabel("<center><strong>MiruTomo</strong></center>")
         nameLabel.setFont(QtGui.QFont("Helvetica", 18))
         linkLabel = QtWidgets.QLabel()
         if isDarkMode:
@@ -155,12 +156,12 @@ class AboutDialog(QtWidgets.QDialog):
         linkLabel.setOpenExternalLinks(True)
         versionExtString = version + revision
         versionLabel = QtWidgets.QLabel(
-            "<p><center>" + getMessage("about-dialog-release").format(versionExtString, release_number) +
+            "<p><center>" + "MiruTomo " + mirutomo_version + "<br />Syncplay " + versionExtString +
             "<br />Python " + python_version() + " - " + __binding__ + " " + __binding_version__ +
             " - Qt " + __qt_version__ + "</center></p>")
         licenseLabel = QtWidgets.QLabel(
-            "<center><p>Copyright &copy; 2012&ndash;2026 Syncplay</p><p>" +
-            getMessage("about-dialog-license-text") + "</p></center>")
+            "<center><p>" + getMessage("mirutomo-about-text") + "</p></center>")
+        licenseLabel.setWordWrap(True)
         aboutIcon = QtGui.QIcon()
         aboutIcon.addFile(resourcespath + "syncplayAbout.png")
         aboutIconLabel = QtWidgets.QLabel()
@@ -186,9 +187,9 @@ class AboutDialog(QtWidgets.QDialog):
 
     def openLicense(self):
         if isWindows():
-                QtGui.QDesktopServices.openUrl(QUrl("file:///" + resourcespath + "license.rtf"))
+                QtGui.QDesktopServices.openUrl(QUrl("file:///" + resourcespath + "mirutomo-license.txt"))
         else:
-                QtGui.QDesktopServices.openUrl(QUrl("file://" + resourcespath + "license.rtf"))
+                QtGui.QDesktopServices.openUrl(QUrl("file://" + resourcespath + "mirutomo-license.txt"))
 
     def openDependencies(self):
         if isWindows():
@@ -517,7 +518,6 @@ class MainWindow(QtWidgets.QMainWindow):
             self.updateAutoPlayIcon()
         except:
             self.showErrorMessage("Failed to load some settings.")
-        self.automaticUpdateCheck()
 
     def promptFor(self, prompt=">", message=""):
         # TODO: Prompt user
@@ -936,7 +936,7 @@ class MainWindow(QtWidgets.QMainWindow):
     def showErrorMessage(self, message, criticalerror=False):
         message = str(message)
         if criticalerror:
-            QtWidgets.QMessageBox.critical(self, "Syncplay", message)
+            QtWidgets.QMessageBox.critical(self, "MiruTomo", message)
         message = message.replace("&", "&amp;").replace('"', "&quot;").replace("<", "&lt;").replace(">", "&gt;")
         message = message.replace("&lt;a href=&quot;https://syncplay.pl/trouble&quot;&gt;", '<a href="https://syncplay.pl/trouble">').replace("&lt;/a&gt;", "</a>")
         message = message.replace("&lt;a href=&quot;https://mpv.io/&quot;&gt;", '<a href="https://mpv.io/">').replace("&lt;/a&gt;", "</a>")
@@ -1029,13 +1029,13 @@ class MainWindow(QtWidgets.QMainWindow):
         self.saveSettings()
 
     def loadMediaBrowseSettings(self):
-        settings = QSettings("Syncplay", "MediaBrowseDialog")
+        settings = QSettings("MiruTomo", "MediaBrowseDialog")
         settings.beginGroup("MediaBrowseDialog")
         self.mediadirectory = settings.value("mediadir", "")
         settings.endGroup()
 
     def saveMediaBrowseSettings(self):
-        settings = QSettings("Syncplay", "MediaBrowseDialog")
+        settings = QSettings("MiruTomo", "MediaBrowseDialog")
         settings.beginGroup("MediaBrowseDialog")
         settings.setValue("mediadir", self.mediadirectory)
         settings.endGroup()
@@ -1067,7 +1067,7 @@ class MainWindow(QtWidgets.QMainWindow):
 
     @needsClient
     def browseMediapath(self):
-        if self._syncplayClient._player.customOpenDialog == True:
+        if self._syncplayClient._player and self._syncplayClient._player.customOpenDialog == True:
             self._syncplayClient._player.openCustomOpenDialog()
             return
 
@@ -1096,7 +1096,7 @@ class MainWindow(QtWidgets.QMainWindow):
 
     @needsClient
     def OpenAddFilesToPlaylistDialog(self):
-        if self._syncplayClient._player.customOpenDialog == True:
+        if self._syncplayClient._player and self._syncplayClient._player.customOpenDialog == True:
             self._syncplayClient._player.openCustomOpenDialog()
             return
 
@@ -1350,6 +1350,53 @@ class MainWindow(QtWidgets.QMainWindow):
             getMessage("promptforstreamurlinfo-msgbox-label"), QtWidgets.QLineEdit.Normal, "")
         if ok and streamURL != '':
             self._syncplayClient.openFile(streamURL, resetPosition=False, fromUser=True)
+
+    @needsClient
+    def reopenPlayer(self):
+        self._syncplayClient.reopenPlayer()
+
+    def askToOpenLink(self, link, username=None):
+        self.askedLink = link
+        self.linkFrame.setVisible(link is not None)
+        if link is None:
+            return
+        username = username or getMessage("openlink-someone")
+        site = self._syncplayClient.getSiteOfLink(link)
+        self.linkOpenButton.setVisible(site is not None)
+        self.linkAlwaysButton.setVisible(site is not None)
+        if site:
+            self.linkLabel.setText(getMessage("openlink-question-label").format(username, site))
+        else:
+            self.linkLabel.setText(getMessage("openlink-unreadable-label").format(username))
+
+    @needsClient
+    def openAskedLink(self, always=False):
+        link = self.askedLink
+        self.askToOpenLink(None)
+        if link is None:
+            return
+        if always:
+            self.addTrustedDomain(self._syncplayClient.getSiteOfLink(link))
+        self._syncplayClient.openFile(link, resetPosition=False, fromUser=True)
+
+    def playerStateChange(self, isOpen):
+        self.openPlayerButton.setEnabled(not isOpen)
+
+    @needsClient
+    def pasteLink(self):
+        link = QtWidgets.QApplication.clipboard().text().strip()
+        if not link.startswith(("http://", "https://")) or len(link.split()) != 1:
+            self.showErrorMessage(getMessage("pastelink-nolink-error"))
+            return
+        if "://{}/".format(constants.STREMIO_LOCAL_SERVER) in link:
+            self.showMessage(getMessage("pastelink-stremio-notification"))
+        client = self._syncplayClient
+        if client.sharedPlaylistIsEnabled() and client.isConnectedAndInARoom():
+            if link not in client.playlist._playlist:
+                client.playlist.addToPlaylist(link)
+            client.playlist.changeToPlaylistIndex(client.playlist._playlist.index(link), resetPosition=True)
+        else:
+            client.openFile(link, resetPosition=False, fromUser=True)
 
     @needsClient
     def createControlledRoom(self):
@@ -1617,6 +1664,39 @@ class MainWindow(QtWidgets.QMainWindow):
         window.playlistGroup.setLayout(window.playlistLayout)
         window.listSplit.addWidget(window.playlistGroup)
 
+        window.linkFrame = QtWidgets.QFrame()
+        window.linkFrame.setFrameShape(QtWidgets.QFrame.StyledPanel)
+        window.linkFrame.setVisible(False)
+        window.linkLayout = QtWidgets.QVBoxLayout(window.linkFrame)
+        window.linkLabel = QtWidgets.QLabel()
+        window.linkLabel.setTextFormat(Qt.PlainText)  # The text has a name and a link from someone else in it
+        window.linkLabel.setWordWrap(True)
+        window.linkLayout.addWidget(window.linkLabel)
+        window.linkButtonsLayout = QtWidgets.QHBoxLayout()
+        window.linkOpenButton = QtWidgets.QPushButton(getMessage("openlink-open-button-label"))
+        window.linkOpenButton.clicked.connect(lambda: self.openAskedLink())
+        window.linkAlwaysButton = QtWidgets.QPushButton(getMessage("openlink-always-button-label"))
+        window.linkAlwaysButton.clicked.connect(lambda: self.openAskedLink(always=True))
+        window.linkIgnoreButton = QtWidgets.QPushButton(getMessage("openlink-ignore-button-label"))
+        window.linkIgnoreButton.clicked.connect(lambda: self.askToOpenLink(None))
+        for button in (window.linkOpenButton, window.linkAlwaysButton, window.linkIgnoreButton):
+            window.linkButtonsLayout.addWidget(button)
+        window.linkLayout.addLayout(window.linkButtonsLayout)
+        window.listLayout.addWidget(window.linkFrame)
+
+        window.mediaButtonsLayout = QtWidgets.QHBoxLayout()
+        window.openVideoButton = QtWidgets.QPushButton(QtGui.QPixmap(resourcespath + 'folder_explore.png'), getMessage("openvideo-button-label"))
+        window.openVideoButton.clicked.connect(lambda: self.browseMediapath())
+        window.pasteLinkButton = QtWidgets.QPushButton(QtGui.QPixmap(resourcespath + 'world_explore.png'), getMessage("pastelink-button-label"))
+        window.pasteLinkButton.setToolTip(getMessage("pastelink-tooltip"))
+        window.pasteLinkButton.clicked.connect(lambda: self.pasteLink())
+        window.openPlayerButton = QtWidgets.QPushButton(QtGui.QPixmap(resourcespath + 'control_play_blue.png'), getMessage("openplayer-button-label"))
+        window.openPlayerButton.setEnabled(False)
+        window.openPlayerButton.clicked.connect(lambda: self.reopenPlayer())
+        for button in (window.openVideoButton, window.pasteLinkButton, window.openPlayerButton):
+            window.mediaButtonsLayout.addWidget(button)
+        window.listLayout.addLayout(window.mediaButtonsLayout)
+
         window.readyPushButton = QtWidgets.QPushButton()
         readyFont = QtGui.QFont()
         readyFont.setWeight(QtGui.QFont.Bold)
@@ -1814,10 +1894,6 @@ class MainWindow(QtWidgets.QMainWindow):
             QtGui.QPixmap(resourcespath + 'help.png'),
             getMessage("userguide-menu-label"))
         window.userguideAction.triggered.connect(self.openUserGuide)
-        window.updateAction = window.helpMenu.addAction(
-            QtGui.QPixmap(resourcespath + 'application_get.png'),
-            getMessage("update-menu-label"))
-        window.updateAction.triggered.connect(self.userCheckForUpdates)
 
         if not isMacOS():
             window.helpMenu.addSeparator()
@@ -1958,12 +2034,12 @@ class MainWindow(QtWidgets.QMainWindow):
                     updateURL = constants.SYNCPLAY_DOWNLOAD_URL
         if updateURL is not None:
             reply = QtWidgets.QMessageBox.question(
-                self, "Syncplay",
+                self, "MiruTomo",
                 updateMessage, QtWidgets.QMessageBox.StandardButton.Yes | QtWidgets.QMessageBox.StandardButton.No)
             if reply == QtWidgets.QMessageBox.Yes:
                 self.QtGui.QDesktopServices.openUrl(QUrl(updateURL))
         elif userInitiated:
-            QtWidgets.QMessageBox.information(self, "Syncplay", updateMessage)
+            QtWidgets.QMessageBox.information(self, "MiruTomo", updateMessage)
         else:
             self.showMessage(updateMessage)
 
@@ -2068,7 +2144,7 @@ class MainWindow(QtWidgets.QMainWindow):
         self.playlist.remove_selected_items()
 
     def saveSettings(self):
-        settings = QSettings("Syncplay", "MainWindow")
+        settings = QSettings("MiruTomo", "MainWindow")
         settings.beginGroup("MainWindow")
         settings.setValue("size", self.size())
         settings.setValue("pos", self.pos())
@@ -2078,7 +2154,7 @@ class MainWindow(QtWidgets.QMainWindow):
         settings.setValue("autoplayChecked", self.autoplayPushButton.isChecked())
         settings.setValue("autoplayMinUsers", self.autoplayThresholdSpinbox.value())
         settings.endGroup()
-        settings = QSettings("Syncplay", "Interface")
+        settings = QSettings("MiruTomo", "Interface")
         settings.beginGroup("Update")
         settings.setValue("lastCheckedQt", self.lastCheckedForUpdates)
         settings.endGroup()
@@ -2088,7 +2164,7 @@ class MainWindow(QtWidgets.QMainWindow):
         settings.endGroup()
 
     def loadSettings(self):
-        settings = QSettings("Syncplay", "MainWindow")
+        settings = QSettings("MiruTomo", "MainWindow")
         settings.beginGroup("MainWindow")
         self.resize(settings.value("size", QSize(700, 500)))
         movePos = settings.value("pos", QPoint(200, 200))
@@ -2116,7 +2192,7 @@ class MainWindow(QtWidgets.QMainWindow):
         self.autoplayThresholdSpinbox.setValue(int(settings.value("autoplayMinUsers", 2)))
         self.autoplayThresholdSpinbox.blockSignals(False)
         settings.endGroup()
-        settings = QSettings("Syncplay", "Interface")
+        settings = QSettings("MiruTomo", "Interface")
         settings.beginGroup("Update")
         self.lastCheckedForUpdates = settings.value("lastCheckedQt", None)
         settings.endGroup()
@@ -2142,7 +2218,7 @@ class MainWindow(QtWidgets.QMainWindow):
                 self.setWindowFlags(self.windowFlags() & Qt.AA_DontUseNativeMenuBar)
             except TypeError:
                 self.setWindowFlags(self.windowFlags())
-        self.setWindowTitle("Syncplay v" + version + revision)
+        self.setWindowTitle("MiruTomo " + mirutomo_version)
         self.mainLayout = QtWidgets.QVBoxLayout()
         self.addTopLayout(self)
         self.addBottomLayout(self)

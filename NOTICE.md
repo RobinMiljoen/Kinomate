@@ -1,0 +1,37 @@
+# Whose work this builds on
+
+## In this repository
+| Project | Licence | What for |
+|---|---|---|
+| [Syncplay](https://github.com/Syncplay/syncplay) 1.7.6, copyright 2012-2026 Syncplay | [Apache-2.0](LICENSES/Apache-2.0.txt) | The app we change, with its full history |
+| python_mpv_jsonipc, by Ian Walton (in `syncplay/vendor`) | Apache-2.0 | Talks to mpv. Changed: it no longer hangs when mpv stops |
+| Code from repl.lua, by James Ross-Gowan (in `syncplay/resources/syncplayintf.lua`) | ISC, text in the file | Chat on the video. Not changed |
+| Qt.py, by Marcus Ottosson (in `syncplay/vendor`) | MIT | Not changed |
+| qt5reactor, by the Twisted contributors (in `syncplay/vendor`) | MIT, text in the file | Not changed |
+| darkdetect, by Alberto Sottile (in `syncplay/vendor`) | BSD-3-Clause | Not changed |
+| Silk icons, by Mark James | CC BY 2.5 | The small icons. Not changed |
+| Silk Companion 1, by Damien Guard | CC BY 3.0 | The small icons. Not changed |
+| Padlock icon, by Maxim Basinski | CC BY 3.0 | Not changed |
+
+The full texts and links Syncplay gives for these are in `syncplay/resources/third-party-notices.txt`. All of this keeps its own licence. The people of Syncplay: Uriziel (concept and core), Et0h (window and current lead), Tomasz Kowalczyk / Fluxid (the first SyncPlay), and everyone in the git history.
+
+## What we changed in Syncplay (2026)
+Every changed Python file says so at the top. The exact changes: `git diff 993232a`.
+- `client.py`, `constants.py`: stay in the room without a player, catch up with the room, calmer messages, safe handling of links, own settings file
+- `players/mpv.py`, `players/vlc.py`, `python_mpv_jsonipc.py`: closing the player no longer closes the app, no freeze
+- `ui/gui.py`, `ui/GuiConfiguration.py`, `ui/ConfigurationGetter.py`: the new buttons and the link bar, own name, no check for Syncplay updates
+- `messages.py`, `messages_en.py`, `__init__.py`: our name and new texts
+- Syncplay's logo is replaced by ours in every image of the app: `icon.ico`, `icon.icns`, `syncplay.png`, `syncplayAbout*.png`, `iina-bkg.png` and `hicolor/`. The file names stayed
+- `README.md` is new, `LICENSE` moved to `LICENSES/Apache-2.0.txt`, `.github/workflows/build.yml` only runs by hand
+
+New and ours, GPL-3.0: `scripts/`, `tests/`, `mpv/`, `icon/`.
+
+## Used, but not in this repository
+| Project | Licence |
+|---|---|
+| [mpv](https://github.com/mpv-player/mpv), the video player | GPL-2.0-or-later, parts LGPL-2.1-or-later |
+| [uosc](https://github.com/tomasklaen/uosc), a skin for mpv | LGPL-2.1 |
+| [PySide6 / Qt](https://www.qt.io) | LGPL-3.0 |
+| [Twisted](https://github.com/twisted/twisted) | MIT |
+
+[Stremio](https://www.stremio.com) is a separate app. MiruTomo only opens links that you or a friend copied from it.

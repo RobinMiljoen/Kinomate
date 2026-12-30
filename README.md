@@ -1,53 +1,63 @@
-<!---
-# Copyright (C) 2019 Syncplay
-# This file is licensed under the MIT license - http://opensource.org/licenses/MIT
+# MiruTomo
 
-# Permission is hereby granted, free of charge, to any person obtaining a copy
-# of this software and associated documentation files (the "Software"), to deal
-# in the Software without restriction, including without limitation the rights
-# to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-# copies of the Software, and to permit persons to whom the Software is
-# furnished to do so, subject to the following conditions:
+Watch films, series and anime together with friends, each on your own PC, in sync. Miru (見る) is Japanese for "watch", tomo (友) for "friend".
 
-# The above copyright notice and this permission notice shall be included in all
-# copies or substantial portions of the Software.
+MiruTomo is [Syncplay](https://syncplay.pl) with changes that make it calmer and easier to use. Everything Syncplay can do is still in it, and it uses the same servers and rooms: friends can keep using the normal Syncplay.
 
-# THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-# IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-# FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-# AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-# LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-# OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-# SOFTWARE.
--->
+**Status: early test version.** Tested on Linux with mpv, not on Windows yet. There is no ready app to download, you run it from this folder.
 
-# Syncplay
-![GitHub Actions build status](https://github.com/Syncplay/syncplay/workflows/Build/badge.svg)
+**Not made by the people of Syncplay, and not connected to them.** The name and logo of Syncplay are theirs. Problems with MiruTomo belong here, not with them.
 
-Solution to synchronize video playback across multiple instances of mpv, VLC, MPC-HC, MPC-BE and mplayer2 over the Internet.
+## What is different
+- **Closing the player keeps you in the room.** The Open player button brings the video back at the place where your friends are.
+- **Paste link button.** In Stremio: right-click a source, copy the stream link, paste it here. It opens for everyone, paused at the start. A Stremio link needs Stremio open on every PC.
+- **A link from an unknown site asks first,** in one bar with the name of the site: Open, Always open links from this site, or Not now. Links from sites you trust, and from Stremio itself, open right away.
+- **Calmer messages on the video.** "X paused" only when someone really paused, warnings once instead of several times a second, and "Sam opened a Stremio video" instead of a long link.
+- **Fixed:** a freeze of up to two minutes when mpv stops, and a badly written link that made everyone in the room lose the connection again and again.
 
-## Official website
-https://syncplay.pl
+## Ideas for later
+- A new look for the window
+- A Start a party button, where one person chooses what everyone watches (Syncplay's managed rooms can already do this)
+- The video inside the MiruTomo window
+- A ready app for Windows and Linux
 
-## Download
-https://syncplay.pl/download/
+## Install it (Linux)
+It needs Python, PySide6, Twisted and mpv. The three packages with "pem", "openssl" and "service-identity" make the connection encrypted. On CachyOS or Arch:
+```bash
+sudo pacman -S --needed mpv pyside6 python-twisted python-pem python-pyopenssl python-service-identity
+```
+```bash
+scripts/install.sh
+```
+This puts MiruTomo in the app menu, next to a normal Syncplay if you have one, and copies your Syncplay settings once. After that it has its own: `~/.config/mirutomo.ini`. It runs from this folder, so don't move the folder. Remove it with `scripts/uninstall.sh`.
 
-## What does it do
+**Nicer buttons in mpv (advice):** install [uosc](https://github.com/tomasklaen/uosc) and put `mpv/uosc.conf` in `~/.config/mpv/script-opts/`. Then set `chatmoveosd = False` in `~/.config/mirutomo.ini`, or the two get in each other's way.
 
-Syncplay synchronises the position and play state of multiple media players so that the viewers can watch the same thing at the same time.
-This means that when one person pauses/unpauses playback or seeks (jumps position) within their media player then this will be replicated across all media players connected to the same server and in the same 'room' (viewing session).
-When a new person joins they will also be synchronised. Syncplay also includes text-based chat so you can discuss a video as you watch it (or you could use third-party Voice over IP software to talk over a video).
+## What is here
+| Path | What it is |
+|---|---|
+| `syncplay/` | The app. It keeps Syncplay's file names, so fixes from Syncplay are easy to take over |
+| `scripts/` | Install, uninstall, and making the icons |
+| `mpv/uosc.conf` | Our settings for the uosc skin |
+| `icon/mirutomo.svg` | The icon |
+| `tests/test.sh` | Tests the app next to the original Syncplay, about a minute |
 
-## What it doesn't do
+`ci/`, `docs/`, `GNUmakefile`, `setup.py` and the `build` files are Syncplay's own and still use its name. They are not adapted yet: don't share packages made with them.
 
-Syncplay is not a file sharing service.
+## When Syncplay gets an update
+MiruTomo is a full copy, built on Syncplay 1.7.6, so nothing has to be updated. To take over a new version anyway:
+```bash
+git remote add syncplay https://github.com/Syncplay/syncplay
+```
+```bash
+git fetch syncplay --tags
+```
+Then `git merge` the new version's tag, and run `bash tests/test.sh`.
 
-## License
+## Made with AI
+The changes in this project were written with AI (Claude). They build on the work of the people of Syncplay. Everyone whose work is in here is in [NOTICE.md](NOTICE.md).
 
-This project, the Syncplay released binaries, and all the files included in this repository unless stated otherwise in the header of the file, are licensed under the [Apache License, version 2.0](https://www.apache.org/licenses/LICENSE-2.0.html). A copy of this license is included in the LICENSE file of this repository. Licenses and attribution notices for third-party media are set out in [third-party-notices.txt](syncplay/resources/third-party-notices.txt).
+## Licence
+MiruTomo is free. Use it, copy it and change it as you like. Please don't sell it. (That is a request, not an extra rule: the licence below is what counts.)
 
-## Authors
-* *Initial concept and core internals developer* - Uriziel.
-* *GUI design and current lead developer* - Et0h.
-* *Original SyncPlay code* - Tomasz Kowalczyk (Fluxid), who developed SyncPlay at https://github.com/fluxid/syncplay
-* *Other contributors* - See http://syncplay.pl/about/development/
+[GPL-3.0](LICENSE) for MiruTomo as a whole and for our changes. Syncplay's own code stays under the [Apache License 2.0](LICENSES/Apache-2.0.txt), which allows this.

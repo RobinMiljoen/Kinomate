@@ -1,4 +1,5 @@
 # coding:utf8
+# Changed for MiruTomo in 2026, see NOTICE.md. The changes are GPL-3.0, the original is Apache-2.0
 # code needed to get customized constants for different OS
 import sys
 
@@ -27,8 +28,8 @@ NO_ALERT_OSD_WARNING_DURATION = 13.0
 MPC_OSD_POSITION = 1  # Right corner, 1 for left
 MPLAYER_OSD_LEVEL = 1
 UI_TIME_FORMAT = "[%X] "
-CONFIG_NAMES = [".syncplay", "syncplay.ini"]  # Syncplay searches first to last
-DEFAULT_CONFIG_NAME = "syncplay.ini"
+CONFIG_NAMES = ["mirutomo.ini"]  # Own settings, so the normal Syncplay keeps its own
+DEFAULT_CONFIG_NAME = "mirutomo.ini"
 RECENT_CLIENT_THRESHOLD = "1.7.6"  # This and higher considered 'recent' clients (no warnings)
 MUSIC_FORMATS = [".mp3", ".m4a", ".m4p", ".wav", ".aiff", ".r", ".ogg", ".flac"] # ALL LOWER CASE!
 WARN_OLD_CLIENTS = True  # Use MOTD to inform old clients to upgrade
@@ -362,6 +363,9 @@ SYNCPLAY_DOWNLOAD_URL = "https://syncplay.pl/download/"
 SYNCPLAY_PUBLIC_SERVER_LIST_URL = "https://syncplay.pl/listpublicservers?{}"  # Params
 
 DEFAULT_TRUSTED_DOMAINS = ["youtube.com", "youtu.be"]
+PLAYER_CATCH_UP_LOAD_TIME = 1.5  # Seconds after loading before the position from the player can be trusted
+PLAYER_CATCH_UP_MAX_TIME = 30.0  # Seconds a player that was opened again gets to load the video and join the room
+STREMIO_LOCAL_SERVER = "127.0.0.1:11470"  # Address in a copied Stremio stream link, the same on every PC
 TRUSTABLE_WEB_PROTOCOLS = ["http", "https"]
 
 PRIVATE_FILE_FIELDS = ["path"]

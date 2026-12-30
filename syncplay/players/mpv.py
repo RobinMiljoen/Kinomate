@@ -1,4 +1,5 @@
 # coding:utf8
+# Changed for MiruTomo in 2026, see NOTICE.md. The changes are GPL-3.0, the original is Apache-2.0
 import os
 import random
 import re
@@ -323,7 +324,7 @@ class MpvPlayer(BasePlayer):
         except AttributeError as e:
             self._client.ui.showDebugMessage("Could not send quit message: {}".format(str(e)))
         self._takeLocksDown()
-        self.reactor.callFromThread(self._client.stop, False)
+        self.reactor.callFromThread(self._client.playerClosed, self)
 
     def _takeLocksDown(self):
         try:
@@ -757,7 +758,7 @@ class MpvPlayer(BasePlayer):
             except: #When mpv is already closed
                 pass
             self.__playerController._takeLocksDown()
-            self.__playerController.reactor.callFromThread(self.__playerController._client.stop, False)
+            self.__playerController.reactor.callFromThread(self.__playerController._client.playerClosed, self.__playerController)
 
         def actuallySendLine(self, line):
             try:

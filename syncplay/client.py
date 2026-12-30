@@ -1,3 +1,4 @@
+# Changed for MiruTomo in 2026, see NOTICE.md. The changes are GPL-3.0, the original is Apache-2.0
 
 import ast
 import collections
@@ -115,6 +116,13 @@ class SyncplayClient(object):
         else:
             self.__getUserlistOnLogon = False
         self._playerClass = playerClass
+        self._playerLauncher = playerClass  # Kept, so the player can be started again after it was closed
+        self._playerStarting = False
+        self._playerWasClosed = False
+        self._lastClosedPlayer = None
+        self._catchingUpSince = None
+        self._lastCatchUp = None
+        self._roomPlaystateKnown = False
         self._config = config
 
         self._running = False
@@ -157,6 +165,7 @@ class SyncplayClient(object):
     def initProtocol(self, protocol):
         self._protocol = protocol
         self._lastGlobalUpdate = time.time()
+        self._roomPlaystateKnown = False
 
     def destroyProtocol(self):
         if self._protocol:
@@ -165,10 +174,64 @@ class SyncplayClient(object):
 
     def initPlayer(self, player):
         self._player = player
+        self._playerStarting = False
+        if self._playerWasClosed:
+            self._catchingUpSince = time.time()
+            self._lastCatchUp = None
+        self._playerWasClosed = False
+        self.ui.playerStateChange(True)
         if not self._player.alertOSDSupported:
             constants.OSD_WARNING_MESSAGE_DURATION = constants.NO_ALERT_OSD_WARNING_DURATION
-        self.scheduleAskPlayer()
+        if self._askPlayerTimer is None:
+            self.scheduleAskPlayer()
         self.__playerReady.callback(player)
+
+    def playerClosed(self, player=None):
+        """The media player is gone. Stay in the room, so it can be opened again."""
+        if not self._running:
+            return
+        if self._player is None and not self._playerStarting:
+            return
+        if player is not None and player is self._lastClosedPlayer:
+            return  # A player can report its end more than once
+        if player is not None and self._player is not None and player is not self._player:
+            return  # Late message from a player that was already replaced
+        self._lastClosedPlayer = player
+        self._catchingUpSince = None
+        self._player = None
+        self._playerStarting = False
+        self._playerWasClosed = True
+        # From here on answer the server with the position of the room, not with the last one of the closed player
+        self._lastPlayerUpdate = None
+        self._playerPosition = 0.0
+        self._playerPaused = True
+        self._speedChanged = False
+        if self.__playerReady.called:
+            self.__playerReady = defer.Deferred()
+            if self.serverVersion != "0.0.0":
+                self.addPlayerReadyCallback(lambda x: self.sendFeaturesToPlayer())
+        self.playlist.addedChangeListCallback = False
+        self.stopAutoplayCountdown()
+        if self._protocol and self._protocol.logged and self.serverFeatures.get("readiness"):
+            self.changeReadyState(False, manuallyInitiated=False)
+        self.ui.showMessage(getMessage("player-closed-notification"), noPlayer=True)
+        self.ui.playerStateChange(False)
+
+    def launchPlayer(self, filePath=None):
+        if not self._running or self._player or self._playerStarting:
+            return
+        self._playerStarting = True
+        reactor.callLater(0.1, self._playerLauncher.run, self, self._config['playerPath'], filePath, self._config['playerArgs'])
+
+    def reopenPlayer(self):
+        """Start the player again with what the room plays now, or else with the last file."""
+        if self._player or self._playerStarting:
+            return
+        currentFile = self.userlist.currentUser.file
+        if currentFile and not self.playlist.addedChangeListCallback:
+            self.openFile(currentFile["path"])
+        else:
+            self.launchPlayer()
 
     def addPlayerReadyCallback(self, lambdaToCall):
         self.__playerReady.addCallback(lambdaToCall)
@@ -228,8 +291,33 @@ class SyncplayClient(object):
     def seamlessMusicOveride(self):
         return self.isPlayingMusic() and self._recentlyAdvanced()
 
+    def _isCatchingUpWithRoom(self, paused, position):
+        """A player that was opened again starts at 0:00, playing or not. That is not something the user did, so make
+        it follow the room first, instead of sending the start of the video to everyone."""
+        if self._catchingUpSince is None:
+            return False
+        now = time.time()
+        fileIsNew = self.lastUpdatedFileTime and self.lastUpdatedFileTime > self._catchingUpSince
+        if fileIsNew and now - self.lastUpdatedFileTime > constants.PLAYER_CATCH_UP_MAX_TIME:
+            self._catchingUpSince = None
+            return False
+        # mpv repeats the room's position in the first second after loading, so that does not count as caught up yet
+        if not fileIsNew or now - self.lastUpdatedFileTime < constants.PLAYER_CATCH_UP_LOAD_TIME:
+            return True
+        if self._lastCatchUp is None or now - self._lastCatchUp > 1:
+            hasCaughtUp = paused == self.getGlobalPaused() and abs(position - self.getGlobalPosition()) < constants.SEEK_THRESHOLD
+            if self._lastCatchUp is not None and hasCaughtUp:
+                self._catchingUpSince = None
+                return False
+            self._lastCatchUp = now
+            self._player.setPosition(self.getGlobalPosition() + self.getUserOffset())
+            self._player.setPaused(self.getGlobalPaused())
+        return True
+
     def updatePlayerStatus(self, paused, position):
         position -= self.getUserOffset()
+        if self._isCatchingUpWithRoom(paused, position):
+            return
         pauseChange, seeked = self._determinePlayerStateChange(paused, position)
         positionBeforeSeek = self._playerPosition
         self._playerPosition = position
@@ -364,19 +452,24 @@ class SyncplayClient(object):
             madeChangeOnPlayer = True
         return madeChangeOnPlayer
 
-    def _serverUnpaused(self, setBy):
+    def _serverUnpaused(self, setBy, announce=True):
         hideFromOSD = not constants.SHOW_SAME_ROOM_OSD
         self._player.setPaused(False)
         madeChangeOnPlayer = True
+        if not announce:
+            return madeChangeOnPlayer
         self.ui.showMessage(getMessage("unpause-notification").format(setBy), hideFromOSD)
         return madeChangeOnPlayer
 
-    def _serverPaused(self, setBy):
-        hideFromOSD = not constants.SHOW_SAME_ROOM_OSD
+    def _serverPaused(self, setBy, announce=True):
+        # Opening another video also pauses the room. The message about the video says enough
+        hideFromOSD = not constants.SHOW_SAME_ROOM_OSD or not self.playlist.notJustChangedPlaylist()
         if constants.SYNC_ON_PAUSE and self.getUsername() != setBy:
             self.setPosition(self.getGlobalPosition())
         self._player.setPaused(True)
         madeChangeOnPlayer = True
+        if not announce:
+            return madeChangeOnPlayer
         if (self.lastLeftTime < time.time() - constants.OSD_DURATION) or hideFromOSD == True:
             self.ui.showMessage(getMessage("pause-notification").format(setBy, utils.formatTime(self.getGlobalPosition())), hideFromOSD)
         else:
@@ -416,6 +509,9 @@ class SyncplayClient(object):
     def _changePlayerStateAccordingToGlobalState(self, position, paused, doSeek, setBy):
         madeChangeOnPlayer = False
         pauseChanged = paused != self.getGlobalPaused() or paused != self.getPlayerPaused()
+        # Only say that someone paused if the room changed, not if just our own player was in another state for a moment
+        announce = self._roomPlaystateKnown and bool(setBy) and paused != self.getGlobalPaused()
+        self._roomPlaystateKnown = True
         diff = self.getPlayerPosition() - position
         if self._lastGlobalUpdate is None:
             madeChangeOnPlayer = self._initPlayerState(position, paused)
@@ -441,9 +537,9 @@ class SyncplayClient(object):
         if self._player.speedSupported and not doSeek and not paused and  not self._config['slowOnDesync'] == False:
             madeChangeOnPlayer = self._slowDownToCoverTimeDifference(diff, setBy)
         if paused == False and pauseChanged:
-            madeChangeOnPlayer = self._serverUnpaused(setBy)
+            madeChangeOnPlayer = self._serverUnpaused(setBy, announce)
         elif paused == True and pauseChanged:
-            madeChangeOnPlayer = self._serverPaused(setBy)
+            madeChangeOnPlayer = self._serverPaused(setBy, announce)
         return madeChangeOnPlayer
 
     def _executePlaystateHooks(self, position, paused, doSeek, setBy, messageAge):
@@ -460,6 +556,10 @@ class SyncplayClient(object):
             position += messageAge
         if self._player:
             madeChangeOnPlayer = self._changePlayerStateAccordingToGlobalState(position, paused, doSeek, setBy)
+        elif self._playerWasClosed:
+            self._globalPaused = paused
+            self._globalPosition = position
+            self._lastGlobalUpdate = time.time()
         if madeChangeOnPlayer:
             self.askPlayer()
         self._executePlaystateHooks(position, paused, doSeek, setBy, messageAge)
@@ -573,11 +673,18 @@ class SyncplayClient(object):
         is a prefix of the given URI's path.
         A "trustable" URI is always "trusted" if the config onlySwitchToTrustedDomains is false.
         """
-        o = urlparse(URIToTest)
+        try:
+            o = urlparse(URIToTest)
+            o.hostname
+        except ValueError:  # Not a real address, for example 'http://[abc'
+            return False, False
         trustable = o.scheme in constants.TRUSTABLE_WEB_PROTOCOLS
         if not trustable:
             # untrustable URIs are never trusted, return early
             return False, False
+        if o.netloc == constants.STREMIO_LOCAL_SERVER and re.match(r"^/[0-9a-fA-F]{40}/\d+(/|$)", o.path):
+            # A video in Stremio's own server on this PC, and nothing else on this PC
+            return True, True
         if not self._config['onlySwitchToTrustedDomains']:
             # trust all trustable URIs in this case
             return trustable, True
@@ -609,6 +716,25 @@ class SyncplayClient(object):
             return trustable and not trusted
         return False
 
+    def getSiteOfLink(self, link):
+        """The site a link goes to, written so that it can be trusted on screen, or None if that is not possible."""
+        try:
+            site = (urlparse(link).hostname or "").encode("idna").decode("ascii")  # Shows look-alike letters as xn--
+        except (ValueError, UnicodeError):
+            return None
+        return site if re.fullmatch(r"[a-z0-9]([a-z0-9.-]*[a-z0-9])?", site) else None
+
+    def describeMedia(self, name):
+        if not utils.isURL(name):
+            return "'{}'".format(name)
+        try:
+            isStremio = urlparse(name).netloc == constants.STREMIO_LOCAL_SERVER
+        except ValueError:
+            isStremio = False
+        if isStremio:
+            return getMessage("media-stremio-description")
+        return getMessage("media-link-description").format(self.getSiteOfLink(name) or "?")
+
     def isURITrusted(self, URIToTest):
         trustable, trusted = self._isURITrustableAndTrusted(URIToTest)
         return trustable and trusted
@@ -619,7 +745,16 @@ class SyncplayClient(object):
             self.playlist.loadPlaylistFromFile(filePath, resetPosition)
             return
 
+        if self.playerIsNotReady():
+            self.addPlayerReadyCallback(lambda x: self.openFile(filePath, resetPosition, fromUser))
+            self.launchPlayer()
+            return
+
         self.playlist.openedFile()
+        self._catchingUpSince = None if resetPosition else time.time()
+        self._lastCatchUp = None
+        if self._catchingUpSince:
+            self._lastPlayerUpdate = None  # Until it has caught up, tell the server the place of the room
         self._player.openFile(filePath, resetPosition)
         if resetPosition:
             self.rewindFile()
@@ -659,7 +794,8 @@ class SyncplayClient(object):
         self.checkForFeatureSupport(featureList)
 
     def sendFeaturesToPlayer(self):
-        self._player.setFeatures(self.serverFeatures)
+        if self._player:
+            self._player.setFeatures(self.serverFeatures)
 
     def checkForFeatureSupport(self, featureList):
         self.serverFeatures = {
@@ -1033,6 +1169,8 @@ class SyncplayClient(object):
             return False
 
     def autoplayConditionsMet(self):
+        if self.playerIsNotReady():
+            return False
         if self.seamlessMusicOveride():
             self.setPaused(False)
         recentlyAdvanced = self._recentlyAdvanced()
@@ -1210,6 +1348,7 @@ class SyncplayClient(object):
                     "displayedFor": 0,
                 },
             }
+            self._lastStatusShown = None
             self.pausedTimer = task.LoopingCall(self.__displayPausedMessagesOnOSD)
             self.pausedTimer.start(constants.WARNING_OSD_MESSAGES_LOOP_INTERVAL, True)
 
@@ -1283,7 +1422,9 @@ class SyncplayClient(object):
                 else:
                     messageMood = constants.MESSAGE_BADNEWS
                     osdMessage = getMessage("not-all-ready").format(self._userlist.usersInRoomNotReady())
-            if osdMessage:
+            status = (osdMessage, self._client.getPlayerPaused(), id(self._client._player))
+            if osdMessage and status != self._lastStatusShown:  # Once for every change, instead of every second
+                self._lastStatusShown = status
                 self._ui.showOSDMessage(osdMessage, constants.WARNING_OSD_MESSAGES_LOOP_INTERVAL, OSDType=constants.OSD_ALERT, mood=messageMood)
 
         def __displayMessageOnOSD(self, warningName, warningFunction):
@@ -1408,8 +1549,10 @@ class SyncplayUserlist(object):
                 self.ui.showMessage(message, hideFromOSD)
             else:
                 duration = utils.formatTime(file_['duration'])
-                message = getMessage("playing-notification").format(username, file_['name'], duration)
-                if self.currentUser.room != room or self.currentUser.username == username:
+                message = getMessage("playing-notification").format(username, self._client.describeMedia(file_['name']).strip("'"), duration)
+                if self.currentUser.username == username:
+                    hideFromOSD = True  # You can see that yourself
+                if self.currentUser.room != room:
                     message += getMessage("playing-notification/room-addendum").format(room)
                 self.ui.showMessage(message, hideFromOSD)
                 if self.currentUser.file and not self.currentUser.isFileSame(file_) and self.currentUser.room == room:
@@ -1707,13 +1850,24 @@ class UiManager(object):
     def setFeatures(self, featureList):
         self.__ui.setFeatures(featureList)
 
+    def askToOpenLink(self, link, username=None):
+        """Let the user decide about a link to a site that is not trusted. None takes the question away."""
+        if hasattr(self.__ui, "askToOpenLink"):
+            self.__ui.askToOpenLink(link, username)
+        elif link:
+            self.showErrorMessage(getMessage("cannot-add-unsafe-path-error").format(link))
+
+    def playerStateChange(self, isOpen):
+        if hasattr(self.__ui, "playerStateChange"):
+            self.__ui.playerStateChange(isOpen)
+
     def showDebugMessage(self, message):
         if constants.DEBUG_MODE and message.rstrip():
             sys.stderr.write("{}{}\n".format(time.strftime(constants.UI_TIME_FORMAT, time.localtime()), message.rstrip()))
 
     def showChatMessage(self, username, userMessage):
         messageString = "<{}> {}".format(username, userMessage)
-        if self._client._player.chatOSDSupported and self._client._config["chatOutputEnabled"]:
+        if self._client._player and self._client._player.chatOSDSupported and self._client._config["chatOutputEnabled"]:
             self._client._player.displayChatMessage(username, userMessage)
         else:
             self.showOSDMessage(messageString, duration=constants.OSD_DURATION)
@@ -1799,6 +1953,7 @@ class SyncplayPlaylist():
         self._playlist = []
         self._playlistIndex = None
         self.addedChangeListCallback = False
+        self._selectionBy = None
         self.switchToNewPlaylistItem = False
         self._lastPlaylistIndexChange = time.time()
 
@@ -1891,9 +2046,10 @@ class SyncplayPlaylist():
             return
         self._lastPlaylistIndexChange = time.time()
         if self._client.playerIsNotReady():
+            self._latestQueuedChange = (index, username, resetPosition)  # Several can come in while the player is closed
             if not self.addedChangeListCallback:
                 self.addedChangeListCallback = True
-                self._client.addPlayerReadyCallback(lambda x: self.changeToPlaylistIndex(index, username, resetPosition))
+                self._client.addPlayerReadyCallback(lambda x: self.changeToPlaylistIndex(*self._latestQueuedChange))
             return
         try:
             filename = self._playlist[index]
@@ -1925,7 +2081,14 @@ class SyncplayPlaylist():
         elif index is not None:
             filename = self._playlist[index]
             self._ui.setPlaylistIndexFilename(filename)
-            self._ui.showMessage(getMessage("playlist-selection-changed-notification").format(username))
+            self._selectionBy = username
+            if utils.isURL(filename) and self._client.getSiteOfLink(filename) is None:
+                messageType = "openlink-unreadable-label"
+            elif utils.isURL(filename) and not self._client.isURITrusted(filename):
+                messageType = "wants-to-open-notification"
+            else:
+                messageType = "opened-media-notification"
+            self._ui.showMessage(getMessage(messageType).format(username, self._client.describeMedia(filename)), username == self._client.getUsername())
             self.switchToNewPlaylistIndex(index, resetPosition=resetPosition)
 
     def canSwitchToNextPlaylistIndex(self):
@@ -1966,12 +2129,13 @@ class SyncplayPlaylist():
                 self._ui.showDebugMessage("Cannot switch to None index in playlist")
                 return
             filename = self._playlist[index]
+            self._ui.askToOpenLink(None)
             # TODO: Handle isse with index being None
             if utils.isURL(filename):
                 if self._client.isURITrusted(filename):
                     self._client.openFile(filename, resetPosition=resetPosition)
                 else:
-                    self._ui.showErrorMessage(getMessage("cannot-add-unsafe-path-error").format(filename))
+                    self._ui.askToOpenLink(filename, self._selectionBy)
                 return
             else:
                 path = self._client.fileSwitch.findFilepath(filename, highPriority=True)
@@ -2072,10 +2236,10 @@ class SyncplayPlaylist():
                 self._client._protocol.setPlaylist(files)
                 self.changeToPlaylistIndex(newIndex)
                 self._ui.setPlaylist(self._playlist, filename)
-                self._ui.showMessage(getMessage("playlist-contents-changed-notification").format(self._client.getUsername()))
+                self._ui.showMessage(getMessage("playlist-contents-changed-notification").format(self._client.getUsername()), True)
         else:
             self._ui.setPlaylist(self._playlist)
-            self._ui.showMessage(getMessage("playlist-contents-changed-notification").format(username))
+            self._ui.showMessage(getMessage("playlist-contents-changed-notification").format(username), True)
 
     def addToPlaylist(self, file):
         self.changePlaylist([*self._playlist, file])

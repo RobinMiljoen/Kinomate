@@ -1,3 +1,4 @@
+# Changed for MiruTomo in 2026, see NOTICE.md. The changes are GPL-3.0, the original is Apache-2.0
 
 import os
 import sys
@@ -97,7 +98,7 @@ class ConfigDialog(QtWidgets.QDialog):
     def automaticUpdatePromptCheck(self):
         if self.automaticupdatesCheckbox.checkState() == Qt.PartiallyChecked:
             reply = QtWidgets.QMessageBox.question(
-                self, "Syncplay",
+                self, "MiruTomo",
                 getMessage("promptforupdate-label"),
                 QtWidgets.QMessageBox.StandardButton.Yes | QtWidgets.QMessageBox.StandardButton.No)
             if reply == QtWidgets.QMessageBox.Yes:
@@ -194,7 +195,7 @@ class ConfigDialog(QtWidgets.QDialog):
             return os.path.normcase(os.path.normpath(path))
 
     def _tryToFillPlayerPath(self, playerpath, playerpathlist):
-        settings = QSettings("Syncplay", "PlayerList")
+        settings = QSettings("MiruTomo", "PlayerList")
         settings.beginGroup("PlayerList")
         savedPlayers = settings.value("PlayerList", [])
         if not isinstance(savedPlayers, list):
@@ -284,7 +285,7 @@ class ConfigDialog(QtWidgets.QDialog):
 
     def languageChanged(self):
         setLanguage(str(self.languageCombobox.itemData(self.languageCombobox.currentIndex())))
-        QtWidgets.QMessageBox.information(self, "Syncplay", getMessage("language-changed-msgbox-label"))
+        QtWidgets.QMessageBox.information(self, "MiruTomo", getMessage("language-changed-msgbox-label"))
 
     def browsePlayerpath(self):
         options = QtWidgets.QFileDialog.Options()
@@ -348,7 +349,7 @@ class ConfigDialog(QtWidgets.QDialog):
             self.executablepathCombobox.setEditText(os.path.normpath(fileName))
 
     def loadLastUpdateCheckDate(self):
-        settings = QSettings("Syncplay", "Interface")
+        settings = QSettings("MiruTomo", "Interface")
         settings.beginGroup("Update")
         try:
             self.lastCheckedForUpdates = settings.value("lastCheckedQt", None)
@@ -362,24 +363,24 @@ class ConfigDialog(QtWidgets.QDialog):
             self.config["lastCheckedForUpdates"] = None
 
     def loadSavedPublicServerList(self):
-        settings = QSettings("Syncplay", "Interface")
+        settings = QSettings("MiruTomo", "Interface")
         settings.beginGroup("PublicServerList")
         self.publicServers = settings.value("publicServers", None)
 
     def loadMediaBrowseSettings(self):
-        settings = QSettings("Syncplay", "MediaBrowseDialog")
+        settings = QSettings("MiruTomo", "MediaBrowseDialog")
         settings.beginGroup("MediaBrowseDialog")
         self.mediadirectory = settings.value("mediadir", "")
         settings.endGroup()
 
     def saveMediaBrowseSettings(self):
-        settings = QSettings("Syncplay", "MediaBrowseDialog")
+        settings = QSettings("MiruTomo", "MediaBrowseDialog")
         settings.beginGroup("MediaBrowseDialog")
         settings.setValue("mediadir", self.mediadirectory)
         settings.endGroup()
 
     def getMoreState(self):
-        settings = QSettings("Syncplay", "MoreSettings")
+        settings = QSettings("MiruTomo", "MoreSettings")
         settings.beginGroup("MoreSettings")
         morestate = str.lower(str(settings.value("ShowMoreSettings", "false")))
         settings.endGroup()
@@ -389,7 +390,7 @@ class ConfigDialog(QtWidgets.QDialog):
             return False
 
     def saveMoreState(self, morestate):
-        settings = QSettings("Syncplay", "MoreSettings")
+        settings = QSettings("MiruTomo", "MoreSettings")
         settings.beginGroup("MoreSettings")
         settings.setValue("ShowMoreSettings", morestate)
         settings.endGroup()
@@ -408,7 +409,7 @@ class ConfigDialog(QtWidgets.QDialog):
                 self.hostCombobox.addItem(server[1])
                 self.hostCombobox.setItemData(i, server[0], Qt.ToolTipRole)
                 i += 1
-            settings = QSettings("Syncplay", "Interface")
+            settings = QSettings("MiruTomo", "Interface")
             settings.beginGroup("PublicServerList")
             settings.setValue("publicServers", servers)
         self.hostCombobox.setEditText(currentServer)
@@ -437,7 +438,7 @@ class ConfigDialog(QtWidgets.QDialog):
         self.config['roomList'] = roomList
 
     def showErrorMessage(self, errorMessage):
-        QtWidgets.QMessageBox.warning(self, "Syncplay", errorMessage)
+        QtWidgets.QMessageBox.warning(self, "MiruTomo", errorMessage)
 
     def browseMediapath(self):
         self.loadMediaBrowseSettings()
@@ -907,6 +908,7 @@ class ConfigDialog(QtWidgets.QDialog):
         self.automaticupdatesCheckbox = QCheckBox(getMessage("checkforupdatesautomatically-label"))
         self.automaticupdatesCheckbox.setObjectName("checkForUpdatesAutomatically")
         self.internalSettingsLayout.addWidget(self.automaticupdatesCheckbox)
+        self.automaticupdatesCheckbox.setVisible(False)  # That check is about Syncplay itself, it would offer to replace us
 
         self.autosaveJoinsToListCheckbox = QCheckBox(getMessage("autosavejoinstolist-label"))
         self.autosaveJoinsToListCheckbox.setObjectName("autosaveJoinsToList")
@@ -1322,13 +1324,13 @@ class ConfigDialog(QtWidgets.QDialog):
         self.setFixedWidth(self.minimumSizeHint().width())
 
     def clearGUIData(self, leaveMore=False):
-        settings = QSettings("Syncplay", "PlayerList")
+        settings = QSettings("MiruTomo", "PlayerList")
         settings.clear()
-        settings = QSettings("Syncplay", "MediaBrowseDialog")
+        settings = QSettings("MiruTomo", "MediaBrowseDialog")
         settings.clear()
-        settings = QSettings("Syncplay", "MainWindow")
+        settings = QSettings("MiruTomo", "MainWindow")
         settings.clear()
-        settings = QSettings("Syncplay", "Interface")
+        settings = QSettings("MiruTomo", "Interface")
         settings.beginGroup("Update")
         settings.setValue("lastChecked", None)
         settings.setValue("lastCheckedQt", None)
@@ -1337,7 +1339,7 @@ class ConfigDialog(QtWidgets.QDialog):
         settings.setValue("publicServers", None)
         settings.endGroup()
         if not leaveMore:
-            settings = QSettings("Syncplay", "MoreSettings")
+            settings = QSettings("MiruTomo", "MoreSettings")
             settings.clear()
         self.datacleared = True
 

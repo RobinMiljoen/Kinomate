@@ -1,5 +1,6 @@
 name: Build
-on: [push, pull_request]
+# Changed for MiruTomo: only by hand, because these packages still carry Syncplay's name
+on: workflow_dispatch
 
 jobs:
   windows:

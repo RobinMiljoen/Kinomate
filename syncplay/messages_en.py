@@ -1,4 +1,5 @@
 # coding:utf8
+# Changed for MiruTomo in 2026, see NOTICE.md. The changes are GPL-3.0, the original is Apache-2.0
 
 """English dictionary"""
 
@@ -19,6 +20,25 @@ en = {
     "installer-uninstall-configuration": "Delete configuration file.",
 
     # Client notifications
+    "player-closed-notification": "The player is closed. You are still in the room. Click 'Open player' to continue.",
+    "openvideo-button-label": "Open video...",
+    "mirutomo-about-text": "Built on Syncplay, copyright &copy; 2012&ndash;2026 Syncplay, Apache License 2.0. Not made by the people of Syncplay. MiruTomo itself is free under the GPL&nbsp;3.0, without any warranty.",
+    "mirutomo-contact-label": "MiruTomo is built on Syncplay, but not made by its people. Report a problem at <a href=\"https://github.com/RobinMiljoen/MiruTomo/issues\"><nobr>MiruTomo on GitHub</nobr></a>, not at Syncplay. Do not use it to send sensitive information.",
+    "opened-media-notification": "{} opened {}",  # User, video
+    "wants-to-open-notification": "{} wants to open {}. Click Open in the Syncplay window.",  # User, video
+    "media-stremio-description": "a Stremio video",
+    "media-link-description": "a video from {}",  # Site
+    "openlink-question-label": "{} wants to open a video from this site:\n{}",  # User, site
+    "openlink-unreadable-label": "{} shared a link that is not a normal web address. It was not opened.",  # User
+    "openlink-someone": "Someone",
+    "openlink-open-button-label": "Open",
+    "openlink-always-button-label": "Always open links from this site",
+    "openlink-ignore-button-label": "Not now",
+    "pastelink-button-label": "Paste link",
+    "pastelink-tooltip": "Play the link you copied for everyone, for example 'Copy stream link' in Stremio.",
+    "pastelink-nolink-error": "There is no link on the clipboard. Copy one first.",
+    "pastelink-stremio-notification": "This is a Stremio link. Everyone in the room needs Stremio open to watch it.",
+    "openplayer-button-label": "Open player",
     "config-cleared-notification": "Settings cleared. Changes will be saved when you store a valid configuration.",
 
     "relative-config-notification": "Loaded relative configuration file(s): {}",

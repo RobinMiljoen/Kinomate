@@ -1,3 +1,4 @@
+# Changed for MiruTomo in 2026, see NOTICE.md. The changes are GPL-3.0, the original is Apache-2.0
 import threading
 import socket
 import json
@@ -284,13 +285,22 @@ class MPVInter:
         if self.callback is None:
             self.callback = lambda event, data: None
 
-        self.socket = Socket(ipc_socket, self.event_callback, self.quit_callback)
-        self.socket.start()
         self.command_id = 1
         self.rid_lock = threading.Lock()
         self.socket_lock = threading.Lock()
         self.cid_result = {}
         self.cid_wait = {}
+        self.connection_lost = False
+        self.socket = Socket(ipc_socket, self.event_callback, self._connection_lost_callback)
+        self.socket.start()
+
+    def _connection_lost_callback(self):
+        """Release commands that still wait for an answer: MPV is gone, so it will never come. (Syncplay change)"""
+        self.connection_lost = True
+        for event in list(self.cid_wait.values()):
+            event.set()
+        if self.quit_callback:
+            self.quit_callback()
 
     def stop(self, join=True):
         """Terminate the underlying connection."""
@@ -329,7 +339,12 @@ class MPVInter:
         finally:
             self.socket_lock.release()
 
+        if self.connection_lost:
+            event.set()
         has_event = event.wait(timeout=TIMEOUT)
+        if has_event and command_id not in self.cid_result:
+            del self.cid_wait[command_id]
+            raise BrokenPipeError("MPV closed before it answered")
         if has_event:
             data = self.cid_result[command_id]
             del self.cid_result[command_id]

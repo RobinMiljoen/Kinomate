@@ -1,4 +1,5 @@
 # coding:utf8
+# Changed for MiruTomo in 2026, see NOTICE.md. The changes are GPL-3.0, the original is Apache-2.0
 from syncplay import constants
 
 from . import messages_de
@@ -130,3 +131,22 @@ def populateLanguageArgument():
     return langList
 
 populateLanguageArgument()
+
+
+# Texts that really are about Syncplay: the server, and the version we are built on
+SYNCPLAY_TEXTS = ("contact-label", "new-syncplay-available-motd-message", "no-salt-notification", "syncplay-version-notification",
+                  "version-message", "welcome-server-notification")
+
+
+def useOwnName():
+    """This app is MiruTomo. Doing it here keeps the text files the same as Syncplay's, in every language."""
+    for lang, texts in messages.items():
+        if lang == "CURRENT":
+            continue
+        for name, text in texts.items():
+            if isinstance(text, str) and name not in SYNCPLAY_TEXTS and not name.startswith(("server-", "mirutomo-")):
+                texts[name] = text.replace("Syncplay.pl", "syncplay.pl").replace("Syncplay", "MiruTomo")
+        texts["contact-label"] = messages["en"]["mirutomo-contact-label"]  # Not to the people of Syncplay
+
+
+useOwnName()

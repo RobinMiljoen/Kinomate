@@ -1,0 +1,20 @@
+#!/bin/bash
+# Tests MiruTomo next to the original Syncplay it is built on, about 1 minute:  bash tests/test.sh
+# No window, no sound, a private server on this PC and a pretend friend. Your own settings are not touched.
+# Needs mpv, ffmpeg, git, PySide6 and Twisted.
+T=$(cd "$(dirname "$0")" && pwd); R=$(dirname "$T"); export S=$(mktemp -d /tmp/mirutomo-test-XXXXXX); mkdir "$S/media" "$S/stock" "$S/proto"; export PYTHONDONTWRITEBYTECODE=1
+git -C "$R" archive 993232a | tar -x -C "$S/stock" || exit 1  # Syncplay 1.7.6
+cp -r "$R/syncplay" "$R/syncplayClient.py" "$S/proto/"
+F=0
+python "$T/names.py" "$S/proto" || F=1
+for n in clip clip2; do ffmpeg -v error -f lavfi -i testsrc=s=320x180:r=24:d=180 -f lavfi -i sine=d=180 -c:v libx264 -preset ultrafast -c:a aac "$S/media/$n.mkv" & done; wait
+python "$T/hang.py" "$S/stock" 2>/dev/null & python "$T/hang.py" "$S/proto" 2>/dev/null > "$S/hang.txt" & H=$!
+P=''; for x in 18973 18974 18975 18976; do python "$S/stock/syncplayServer.py" --port $x --ipv4-only > /dev/null 2>&1 & P="$P $!"; done
+python "$T/web.py" & P="$P $!"; sleep 1.5; W=$H
+bash "$T/run-one.sh" driver.py "$S/proto" 18973 closing & W="$W $!"; bash "$T/run-one.sh" driver.py "$S/proto" 18974 stress & W="$W $!"
+bash "$T/run-one.sh" msgs.py "$S/stock" 18975 messages-original & W="$W $!"; bash "$T/run-one.sh" msgs.py "$S/proto" 18976 messages-new & W="$W $!"
+wait $W; kill $P
+python "$T/check.py" "$S" || F=1
+grep -q 'stuck for 0\.' "$S/hang.txt" && echo "ok   no freeze when mpv dies" || { echo "FAIL freeze when mpv dies"; F=1; }
+grep -lE 'Traceback|Unhandled' "$S"/{closing,stress,messages-new}.out && { echo "FAIL errors, see the files above"; F=1; }
+echo "Logs are in $S (can be deleted)"; exit $F

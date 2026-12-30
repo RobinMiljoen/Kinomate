@@ -1,3 +1,4 @@
+# Changed for MiruTomo in 2026, see NOTICE.md. The changes are GPL-3.0, the original is Apache-2.0
 
 import os
 import random
@@ -152,7 +153,7 @@ class VlcPlayer(BasePlayer):
             self._listener = self.__Listener(self, playerPath, filePath, args, self.reactor)
         except ValueError:
             self._client.ui.showErrorMessage(getMessage("vlc-failed-connection"), True)
-            self.reactor.callFromThread(self._client.stop, True,)
+            self.reactor.callFromThread(self._client.playerClosed, self)
             return
 
     def initWhenConnected(self):
@@ -161,7 +162,7 @@ class VlcPlayer(BasePlayer):
             if not self._vlcready.wait(constants.VLC_OPEN_MAX_WAIT_TIME):
                 self._vlcready.set()
                 self._client.ui.showErrorMessage(getMessage("vlc-failed-connection"), True)
-                self.reactor.callFromThread(self._client.stop, True,)
+                self.reactor.callFromThread(self._client.playerClosed, self)
             self.reactor.callFromThread(self._client.initPlayer, self,)
         except:
             pass
@@ -416,7 +417,7 @@ class VlcPlayer(BasePlayer):
         self._pausedAsk.set()
         if dropErrorMessage:
             self.reactor.callFromThread(self._client.ui.showErrorMessage, dropErrorMessage, True)
-        self.reactor.callFromThread(self._client.stop, False,)
+        self.reactor.callFromThread(self._client.playerClosed, self)
 
 
     class __Listener():
@@ -481,6 +482,8 @@ class VlcPlayer(BasePlayer):
                 self.__playerController.vlcDataPath = "/usr/lib/syncplay/resources"
             else:
                 self.__playerController.vlcDataPath = utils.findWorkingDir() + "\\resources"
+            self.__playerController.SLAVE_ARGS[:] = [
+                arg for arg in self.__playerController.SLAVE_ARGS if not arg.startswith('--lua-config=syncplay=')]
             self.__playerController.SLAVE_ARGS.append(
                 '--lua-config=syncplay={{modulepath=\"{}\",port=\"{}\"}}'.format(
                     self.__playerController.vlcModulePath, str(self.__playerController.vlcport)))
