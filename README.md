@@ -43,6 +43,8 @@ This puts MiruTomo in the app menu, next to a normal Syncplay if you have one, a
 | `mpv/uosc.conf` | Our settings for the uosc skin |
 | `icon/mirutomo.svg` | The icon |
 | `tests/test.sh` | Tests the app next to the original Syncplay, about a minute |
+| `tests/real-syncplay.sh` | The original Syncplay and MiruTomo together in one room, about a minute |
+| `tests/try-friend.py` | Try it yourself with a pretend friend who shares a link: `python3 tests/try-friend.py "link"` |
 
 `ci/`, `docs/`, `GNUmakefile`, `setup.py` and the `build` files are Syncplay's own and still use its name. They are not adapted yet: don't share packages made with them.
 

@@ -1870,6 +1870,7 @@ class UiManager(object):
         self.lastAlertOSDMessage = None
         self.lastAlertOSDEndTime = None
         self.lastError = ""
+        self.lastEvent = (None, 0)
 
     def getUIMode(self):
         return self.__ui.uiMode
@@ -1916,6 +1917,10 @@ class UiManager(object):
 
     def showEvent(self, message):
         """Something your friends did, for between the chat. Everything else is only in the log."""
+        lastMessage, lastTime = self.lastEvent
+        self.lastEvent = (message, time.time())
+        if message == lastMessage and time.time() - lastTime < 10:
+            return  # Someone who opens a video and shares it, comes in twice
         if hasattr(self.__ui, "showEvent_"):
             self.__ui.showEvent_(message)
 

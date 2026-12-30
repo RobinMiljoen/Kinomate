@@ -39,6 +39,7 @@ def a9(): ok('note about the closed video',gui.closedFrame.isVisible()); snap('-
 def a10(): L(pos(),name()); ok('paste while closed opens the video again, with the new link',name()==S+'1' and len(kids())==1 and not gui.closedFrame.isVisible()); ok('title is short',gui.nowTitle.text()=='Stremio video'); ok('status',gui.nowStatus.text().startswith('Paused at 00:0')); gui.readyPushButton.click(); F('list a http://evil.example/x.mkv'); gui.showChat('<b>Sam</b>','<img src=x> & "hi"\nline 2')
 def a11():
     ok('ready shows in the list',people()[1][:2]==('robin','Ready') and gui.readyPushButton.text()=="I'm not ready"); ok('names and messages from others are plain text','<b>Sam</b>' in chat() and '<img src=x> & "hi"' in chat())
+    n=chat().count('Sam opened x'); c.ui.showEvent('Sam opened x'); c.ui.showEvent('Sam opened x'); ok('the same event is shown once',chat().count('Sam opened x')==n+1)
     ok('link of a friend asks first',gui.linkFrame.isVisible() and 'evil.example' in gui.linkLabel.text() and name()==S+'1'); snap('-asks'); gui.linkIgnoreButton.click(); ok('No takes it away',not gui.linkFrame.isVisible())
     gui.look.showLog(); gui.look.showRooms(); gui.look.logWindow.grab().save(out+'-log.png'); gui.look.roomsWindow.grab().save(out+'-rooms.png'); gui.look.logWindow.close(); gui.look.roomsWindow.close(); ok('extra windows close, the app stays',c._running and gui.isVisible())
     L('MENU',[a.text() for a in gui.menuButton.menu().actions()]); L('CHAT',repr(chat())); snap('-room')

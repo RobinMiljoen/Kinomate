@@ -41,6 +41,11 @@ QPushButton[main="true"]:hover {{ background: {mainover}; }}
 QPushButton[main="true"]:disabled {{ background: {button}; border-color: {line}; color: {dim}; }}
 QPushButton#link {{ background: transparent; border: 0; padding: 0; color: {dim}; text-decoration: underline; }}
 QToolButton::menu-indicator {{ image: none; width: 0; }}
+QScrollBar:vertical {{ background: transparent; border: 0; width: 10px; margin: 0; }}
+QScrollBar:horizontal {{ background: transparent; border: 0; height: 10px; margin: 0; }}
+QScrollBar::handle {{ background: {line}; border-radius: 3px; margin: 2px; min-height: 24px; min-width: 24px; }}
+QScrollBar::handle:hover {{ background: {dim}; }}
+QScrollBar::add-line, QScrollBar::sub-line, QScrollBar::add-page, QScrollBar::sub-page {{ background: transparent; border: 0; width: 0; height: 0; }}
 QMenu {{ background: {bg}; border: 1px solid {line}; padding: 4px 0; }}
 QMenu::item {{ padding: 5px 22px; }}
 QMenu::item:selected {{ background: {main}; color: #FFFFFF; }}
