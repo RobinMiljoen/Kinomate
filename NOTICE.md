@@ -37,5 +37,12 @@ New and ours, GPL-3.0: `syncplay/ui/look.py` (the look of the windows), `syncpla
 | [uosc](https://github.com/tomasklaen/uosc), a skin for mpv | LGPL-2.1 |
 | [PySide6 / Qt](https://www.qt.io) | LGPL-3.0 |
 | [Twisted](https://github.com/twisted/twisted) | MIT |
+| [Python](https://www.python.org) | PSF-2.0 |
+| [pywin32](https://github.com/mhammond/pywin32) | PSF-2.0 |
+| [certifi](https://github.com/certifi/python-certifi) | MPL-2.0 |
+| [PyInstaller](https://github.com/pyinstaller/pyinstaller), makes the Windows app | GPL-2.0-or-later, with an exception for the apps it makes |
+| [Inno Setup](https://jrsoftware.org/isinfo.php), makes the Windows installer | Inno Setup License |
+
+The Windows version has these with it, with their licences in its folder `licences`. mpv is not in our download: the installer gets it from mpv's own page.
 
 [Stremio](https://www.stremio.com) is a separate app. Kinomate only opens links that you or a friend copied from it.

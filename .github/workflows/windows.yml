@@ -6,6 +6,10 @@ on:
     branches: [main, windows]
     paths: ['syncplay/**', 'syncplayClient.py', 'windows/**', 'tests/**', '.github/workflows/windows.yml']
 
+concurrency:
+  group: windows-${{ github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
 

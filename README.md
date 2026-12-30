@@ -4,11 +4,19 @@ Watch films, series and anime together with friends, each on your own PC, in syn
 
 Kinomate is [Syncplay](https://syncplay.pl) with changes that make it calmer and easier to use. Everything Syncplay can do is still in it, and it uses the same servers and rooms: friends can keep using the normal Syncplay.
 
-**Status: early test version.** Tested on Linux with mpv, not on Windows yet. There is no ready app to download, you run it from this folder.
+**Status: early test version,** for Windows and Linux.
+
+## Get it on Windows
+1. Download [Kinomate-Setup.exe](https://github.com/RobinMiljoen/Kinomate/releases/latest/download/Kinomate-Setup.exe) and open it.
+2. Windows may say "Windows protected your PC", because the app is new and not signed (that costs money every year). Click **More info**, then **Run anyway**.
+3. Type your name and the room you agreed on, and click **Join**.
+
+It needs Windows 10 or 11 (64-bit), and no administrator. The video player mpv comes along, straight from [mpv's own page](https://github.com/mpv-player/mpv/releases). Remove it like any other app, in Windows' Settings.
 
 **Not made by the people of Syncplay, and not connected to them.** The name and logo of Syncplay are theirs. Problems with Kinomate belong here, not with them.
 
 ## What is different
+- **It starts with the video player you already use,** if it is one it can control: mpv, VLC, MPC-HC, MPC-BE or mpv.net. Otherwise it uses mpv. Choose another one in Settings.
 - **A calmer window.** At the start you only type a name and a room, the server is filled in (`syncplay.pl:8997`). Friends on the normal Syncplay need that same address, also the number. After that: a field for a link, the chat, and who is ready. Everything else from Syncplay is in the menu, and technical messages are in a separate log.
 - **A new video starts at 0:00,** paused, for everyone. If a friend already has it open, you join at their place.
 - **Closing the player keeps you in the room.** The Open the video again button brings it back at the place where your friends are.
@@ -20,9 +28,9 @@ Kinomate is [Syncplay](https://syncplay.pl) with changes that make it calmer and
 ## Ideas for later
 - A Start a party button, where one person chooses what everyone watches (Syncplay's managed rooms can already do this)
 - The video inside the Kinomate window
-- A ready app for Windows and Linux
+- A ready app for Linux
 
-## Install it (Linux)
+## Get it on Linux
 It needs Python, PySide6, Twisted and mpv. The three packages with "pem", "openssl" and "service-identity" make the connection encrypted. On CachyOS or Arch:
 ```bash
 sudo pacman -S --needed mpv pyside6 python-twisted python-pem python-pyopenssl python-service-identity
@@ -39,14 +47,15 @@ This puts Kinomate in the app menu, next to a normal Syncplay if you have one, a
 |---|---|
 | `syncplay/` | The app. It keeps Syncplay's file names, so fixes from Syncplay are easy to take over |
 | `syncplay/ui/look.py` | The look of the windows |
-| `scripts/` | Install, uninstall, and making the icons |
+| `scripts/` | Install and uninstall on Linux, and making the icons |
+| `windows/` | Makes the installer for Windows. GitHub does it after every change, and tests it (`tests/windows.py`) |
 | `mpv/uosc.conf` | Our settings for the uosc skin |
 | `icon/kinomate.svg` | The icon |
 | `tests/test.sh` | Tests the app next to the original Syncplay, about a minute |
 | `tests/real-syncplay.sh` | The original Syncplay and Kinomate together in one room, about a minute |
 | `tests/try-friend.py` | Try it yourself with a pretend friend who shares a link: `python3 tests/try-friend.py "link"` |
 
-`ci/`, `docs/`, `GNUmakefile`, `setup.py` and the `build` files are Syncplay's own and still use its name. They are not adapted yet: don't share packages made with them.
+`ci/`, `docs/`, `GNUmakefile`, `setup.py` and the `build` files in the main folder are Syncplay's own and still use its name. They are not adapted yet: don't share packages made with them.
 
 ## When Syncplay gets an update
 Kinomate is a full copy, built on Syncplay 1.7.6, so nothing has to be updated. To take over a new version anyway:
