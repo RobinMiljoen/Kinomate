@@ -1,4 +1,4 @@
-# Part of MiruTomo, GPL-3.0. The look of the start window and the room window.
+# Part of Kinomate, GPL-3.0. The look of the start window and the room window.
 #
 # Syncplay's own code still makes every button, list and menu, and still does the work. This file only gives them
 # another place: what you need all the time is in the room window, the rest is in the menu and in two extra windows.
@@ -441,7 +441,7 @@ class StartWindow(QtWidgets.QWidget):
         self.setObjectName("start")
         self.setAttribute(Qt.WA_StyledBackground)
         self.setStyleSheet(getStyle(getColours()))
-        self.setWindowTitle("MiruTomo")
+        self.setWindowTitle("Kinomate")
         self.setWindowIcon(settings.windowIcon())
         layout = QtWidgets.QVBoxLayout(self)
         layout.setContentsMargins(16, 16, 16, 16)

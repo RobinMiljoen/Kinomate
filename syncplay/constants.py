@@ -1,5 +1,5 @@
 # coding:utf8
-# Changed for MiruTomo in 2026, see NOTICE.md. The changes are GPL-3.0, the original is Apache-2.0
+# Changed for Kinomate in 2026, see NOTICE.md. The changes are GPL-3.0, the original is Apache-2.0
 # code needed to get customized constants for different OS
 import sys
 
@@ -28,8 +28,8 @@ NO_ALERT_OSD_WARNING_DURATION = 13.0
 MPC_OSD_POSITION = 1  # Right corner, 1 for left
 MPLAYER_OSD_LEVEL = 1
 UI_TIME_FORMAT = "[%X] "
-CONFIG_NAMES = ["mirutomo.ini"]  # Own settings, so the normal Syncplay keeps its own
-DEFAULT_CONFIG_NAME = "mirutomo.ini"
+CONFIG_NAMES = ["kinomate.ini"]  # Own settings, so the normal Syncplay keeps its own
+DEFAULT_CONFIG_NAME = "kinomate.ini"
 RECENT_CLIENT_THRESHOLD = "1.7.6"  # This and higher considered 'recent' clients (no warnings)
 MUSIC_FORMATS = [".mp3", ".m4a", ".m4p", ".wav", ".aiff", ".r", ".ogg", ".flac"] # ALL LOWER CASE!
 WARN_OLD_CLIENTS = True  # Use MOTD to inform old clients to upgrade

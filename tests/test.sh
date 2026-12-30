@@ -1,8 +1,8 @@
 #!/bin/bash
-# Tests MiruTomo next to the original Syncplay it is built on, about 1 minute:  bash tests/test.sh
+# Tests Kinomate next to the original Syncplay it is built on, about 1 minute:  bash tests/test.sh
 # No window, no sound, a private server on this PC and a pretend friend. Your own settings are not touched.
 # Needs mpv, ffmpeg, git, PySide6 and Twisted.
-T=$(cd "$(dirname "$0")" && pwd); R=$(dirname "$T"); export S=$(mktemp -d /tmp/mirutomo-test-XXXXXX); mkdir "$S/media" "$S/stock" "$S/proto"; export PYTHONDONTWRITEBYTECODE=1
+T=$(cd "$(dirname "$0")" && pwd); R=$(dirname "$T"); export S=$(mktemp -d /tmp/kinomate-test-XXXXXX); mkdir "$S/media" "$S/stock" "$S/proto"; export PYTHONDONTWRITEBYTECODE=1
 git -C "$R" archive 993232a | tar -x -C "$S/stock" || exit 1  # Syncplay 1.7.6
 cp -r "$R/syncplay" "$R/syncplayClient.py" "$S/proto/"
 F=0
@@ -18,7 +18,7 @@ bash "$T/run-one.sh" driver.py "$S/proto" 18973 closing & W="$W $!"; bash "$T/ru
 bash "$T/run-one.sh" msgs.py "$S/stock" 18975 messages-original & W="$W $!"; bash "$T/run-one.sh" msgs.py "$S/proto" 18976 messages-new & W="$W $!"
 bash "$T/run-one.sh" window.py "$S/proto" 18977 window & W="$W $!"
 wait $W
-for r in 1 2; do for i in 1 2 3 4; do H=$S/home-close$i; mkdir -p "$H/.config"; printf '[client_settings]\nforceguiprompt = False\n[general]\nlanguage = en\ncheckforupdatesautomatically = False\n' > "$H/.config/mirutomo.ini"
+for r in 1 2; do for i in 1 2 3 4; do H=$S/home-close$i; mkdir -p "$H/.config"; printf '[client_settings]\nforceguiprompt = False\n[general]\nlanguage = en\ncheckforupdatesautomatically = False\n' > "$H/.config/kinomate.ini"
 (cd "$H"; HOME=$H XDG_CONFIG_HOME=$H/.config QT_QPA_PLATFORM=offscreen timeout 20 python "$T/close.py" "$S/proto" 18978 "$S/media" > "$S/close-$r$i.out" 2>&1; echo "close-$r$i exit $?" > "$S/close-$r$i.code") & done; wait $(jobs -p | grep -vxF "$(echo $P | tr ' ' '\n')"); done; kill $P
 [ "$(cat "$S"/{closing,stress,messages-new,window,close-*}.code | grep -c "exit 0$")" = 12 ] && echo "ok   no crash, 12 times to the very end" || { echo "FAIL a crash or a wrong end:"; grep -hv "exit 0$" "$S"/*.code; F=1; }
 python "$T/check.py" "$S" || F=1

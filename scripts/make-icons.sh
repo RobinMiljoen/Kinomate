@@ -1,12 +1,12 @@
 #!/bin/bash
-# Makes every icon file from icon/mirutomo.svg. Needs rsvg-convert and PySide6.
+# Makes every icon file from icon/kinomate.svg. Needs rsvg-convert and PySide6.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 R=syncplay/resources
-for d in "$R"/hicolor/*/; do s=$(basename "$d"); rsvg-convert -w "${s%x*}" icon/mirutomo.svg -o "$d/apps/syncplay.png"; done
-rsvg-convert -w 256 icon/mirutomo.svg -o $R/syncplay.png
-rsvg-convert -w 64 icon/mirutomo.svg -o $R/syncplayAbout.png
-rsvg-convert -w 128 icon/mirutomo.svg -o "$R/syncplayAbout@2x.png"
+for d in "$R"/hicolor/*/; do s=$(basename "$d"); rsvg-convert -w "${s%x*}" icon/kinomate.svg -o "$d/apps/syncplay.png"; done
+rsvg-convert -w 256 icon/kinomate.svg -o $R/syncplay.png
+rsvg-convert -w 64 icon/kinomate.svg -o $R/syncplayAbout.png
+rsvg-convert -w 128 icon/kinomate.svg -o "$R/syncplayAbout@2x.png"
 QT_QPA_PLATFORM=offscreen python - "$R" <<'P'
 import sys
 from PySide6.QtCore import QPoint, Qt

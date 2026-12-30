@@ -1,5 +1,5 @@
 # coding:utf8
-# Changed for MiruTomo in 2026, see NOTICE.md. The changes are GPL-3.0, the original is Apache-2.0
+# Changed for Kinomate in 2026, see NOTICE.md. The changes are GPL-3.0, the original is Apache-2.0
 
 """English dictionary"""
 
@@ -51,8 +51,8 @@ en = {
     "start-settings-label": "Settings",
     "start-no-player": "mpv was not found on this computer. Install it, or choose another player in Settings.",
     "openvideo-button-label": "Open file",
-    "mirutomo-about-text": "Built on Syncplay, copyright &copy; 2012&ndash;2026 Syncplay, Apache License 2.0. Not made by the people of Syncplay. MiruTomo itself is free under the GPL&nbsp;3.0, without any warranty.",
-    "mirutomo-contact-label": "MiruTomo is built on Syncplay, but not made by its people. Report a problem at <a href=\"https://github.com/RobinMiljoen/MiruTomo/issues\"><nobr>MiruTomo on GitHub</nobr></a>, not at Syncplay. Do not use it to send sensitive information.",
+    "kinomate-about-text": "Built on Syncplay, copyright &copy; 2012&ndash;2026 Syncplay, Apache License 2.0. Not made by the people of Syncplay. Kinomate itself is free under the GPL&nbsp;3.0, without any warranty.",
+    "kinomate-contact-label": "Kinomate is built on Syncplay, but not made by its people. Report a problem at <a href=\"https://github.com/RobinMiljoen/Kinomate/issues\"><nobr>Kinomate on GitHub</nobr></a>, not at Syncplay. Do not use it to send sensitive information.",
     "opened-media-notification": "{} opened {}",  # User, video
     "wants-to-open-notification": "{} wants to open {}. Click Play in the Syncplay window.",  # User, video
     "media-stremio-description": "a Stremio video",

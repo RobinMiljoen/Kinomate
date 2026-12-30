@@ -36,4 +36,4 @@ New and ours, GPL-3.0: `syncplay/ui/look.py` (the look of the windows), `syncpla
 | [PySide6 / Qt](https://www.qt.io) | LGPL-3.0 |
 | [Twisted](https://github.com/twisted/twisted) | MIT |
 
-[Stremio](https://www.stremio.com) is a separate app. MiruTomo only opens links that you or a friend copied from it.
+[Stremio](https://www.stremio.com) is a separate app. Kinomate only opens links that you or a friend copied from it.

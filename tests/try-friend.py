@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Try MiruTomo without a real friend:  python3 tests/try-friend.py "link"
+"""Try Kinomate without a real friend:  python3 tests/try-friend.py "link"
 
-Opens MiruTomo (click Join) in a test room, with a pretend friend called Sam who puts in your link and says in the chat what to do.
+Opens Kinomate (click Join) in a test room, with a pretend friend called Sam who puts in your link and says in the chat what to do.
 Everything stays on this PC: it uses its own small server, and a copy of your settings, so nothing of yours changes.
 """
 import os
@@ -19,16 +19,16 @@ link = sys.argv[1] if len(sys.argv) > 1 else input("Link for the pretend friend 
 if not re.match(r"https?://\S+$", link):
     sys.exit("That is not a link. It starts with http:// or https://.")
 
-folder = tempfile.mkdtemp(prefix="mirutomo-try-")
+folder = tempfile.mkdtemp(prefix="kinomate-try-")
 os.makedirs(folder + "/media")
 os.makedirs(folder + "/config")
 subprocess.run(["ffmpeg", "-v", "error", "-f", "lavfi", "-i", "testsrc=s=1280x720:r=24:d=60", "-f", "lavfi", "-i", "sine=d=60:f=300",
                 "-af", "volume=0.05", "-c:v", "libx264", "-preset", "ultrafast", "-c:a", "aac", folder + "/media/clip2.mkv"], check=True)
 
 config = os.environ.get("XDG_CONFIG_HOME") or os.path.expanduser("~/.config")
-with open(config + "/mirutomo.ini", encoding="utf-8-sig") as file:
+with open(config + "/kinomate.ini", encoding="utf-8-sig") as file:
     settings = re.sub(r"(?mi)^forceguiprompt *=.*$", "forceguiprompt = False", file.read())
-with open(folder + "/config/mirutomo.ini", "w", encoding="utf-8") as file:
+with open(folder + "/config/kinomate.ini", "w", encoding="utf-8") as file:
     file.write(settings)
 
 with socket.socket() as free:
@@ -42,7 +42,7 @@ log = folder + "/friend.log"
 
 
 def waitFor(text, seconds, since=0):
-    """Wait until the friend sees this happen. False if it takes too long, or if MiruTomo was closed."""
+    """Wait until the friend sees this happen. False if it takes too long, or if Kinomate was closed."""
     end = time.time() + seconds
     while time.time() < end and app.poll() is None:
         with open(log, encoding="utf-8") as file:
@@ -70,7 +70,7 @@ try:
     time.sleep(1)
     app = subprocess.Popen([sys.executable, ROOT + "/syncplayClient.py", "-a", "127.0.0.1:" + port, "-n", "You", "-r", "test", "--no-store"],
                            env=dict(os.environ, XDG_CONFIG_HOME=folder + "/config", MPV_HOME=config + "/mpv"),
-                           stdout=open(folder + "/mirutomo.log", "w"), stderr=subprocess.STDOUT)
+                           stdout=open(folder + "/kinomate.log", "w"), stderr=subprocess.STDOUT)
     if waitFor(r'"You"', 600):
         time.sleep(4)
         do("say Hi! I am a pretend friend, this is only a test on your own PC. In 5 seconds I put in your link.", 5)

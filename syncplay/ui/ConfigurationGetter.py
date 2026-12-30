@@ -1,4 +1,4 @@
-# Changed for MiruTomo in 2026, see NOTICE.md. The changes are GPL-3.0, the original is Apache-2.0
+# Changed for Kinomate in 2026, see NOTICE.md. The changes are GPL-3.0, the original is Apache-2.0
 
 import argparse
 import ast
@@ -533,7 +533,7 @@ class ConfigurationGetter(object):
                     raise ImportError("Failed to identify compatible version of PySide.")
                 if QCoreApplication.instance() is None:
                     self.app = QtWidgets.QApplication(sys.argv)
-                    self.app.setDesktopFileName("mirutomo")
+                    self.app.setDesktopFileName("kinomate")
                     if isWindows():
                         try:
                             from syncplay.vendor import darkdetect

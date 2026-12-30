@@ -17,8 +17,8 @@ dist.7z
 __pycache__
 
 # Personal settings, never in the project
-mirutomo.ini
-.mirutomo
+kinomate.ini
+.kinomate
 syncplay.ini
 .syncplay
 *.bundle

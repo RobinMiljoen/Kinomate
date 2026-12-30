@@ -1,4 +1,4 @@
-# Changed for MiruTomo in 2026, see NOTICE.md. The changes are GPL-3.0, the original is Apache-2.0
+# Changed for Kinomate in 2026, see NOTICE.md. The changes are GPL-3.0, the original is Apache-2.0
 
 import os
 import re
@@ -13,7 +13,7 @@ from platform import python_version
 
 from twisted.internet import task
 
-from syncplay import utils, constants, version, revision, mirutomo_version
+from syncplay import utils, constants, version, revision, kinomate_version
 from syncplay.messages import getMessage
 from syncplay.ui.look import RoomLook
 from syncplay.ui.consoleUI import ConsoleUI
@@ -147,7 +147,7 @@ class AboutDialog(QtWidgets.QDialog):
             if isWindows():
                 self.setWindowFlags(self.windowFlags() & ~Qt.WindowContextHelpButtonHint)
         self.setWindowIcon(QtGui.QPixmap(resourcespath + 'syncplay.png'))
-        nameLabel = QtWidgets.QLabel("<center><strong>MiruTomo</strong></center>")
+        nameLabel = QtWidgets.QLabel("<center><strong>Kinomate</strong></center>")
         nameLabel.setFont(QtGui.QFont("Helvetica", 18))
         linkLabel = QtWidgets.QLabel()
         if isDarkMode:
@@ -157,11 +157,11 @@ class AboutDialog(QtWidgets.QDialog):
         linkLabel.setOpenExternalLinks(True)
         versionExtString = version + revision
         versionLabel = QtWidgets.QLabel(
-            "<p><center>" + "MiruTomo " + mirutomo_version + "<br />Syncplay " + versionExtString +
+            "<p><center>" + "Kinomate " + kinomate_version + "<br />Syncplay " + versionExtString +
             "<br />Python " + python_version() + " - " + __binding__ + " " + __binding_version__ +
             " - Qt " + __qt_version__ + "</center></p>")
         licenseLabel = QtWidgets.QLabel(
-            "<center><p>" + getMessage("mirutomo-about-text") + "</p></center>")
+            "<center><p>" + getMessage("kinomate-about-text") + "</p></center>")
         licenseLabel.setWordWrap(True)
         aboutIcon = QtGui.QIcon()
         aboutIcon.addFile(resourcespath + "syncplayAbout.png")
@@ -188,9 +188,9 @@ class AboutDialog(QtWidgets.QDialog):
 
     def openLicense(self):
         if isWindows():
-                QtGui.QDesktopServices.openUrl(QUrl("file:///" + resourcespath + "mirutomo-license.txt"))
+                QtGui.QDesktopServices.openUrl(QUrl("file:///" + resourcespath + "kinomate-license.txt"))
         else:
-                QtGui.QDesktopServices.openUrl(QUrl("file://" + resourcespath + "mirutomo-license.txt"))
+                QtGui.QDesktopServices.openUrl(QUrl("file://" + resourcespath + "kinomate-license.txt"))
 
     def openDependencies(self):
         if isWindows():
@@ -946,7 +946,7 @@ class MainWindow(QtWidgets.QMainWindow):
         if message != getMessage("no-media-directories-error"):  # That one comes at every start, the log is enough
             self.look.showError(re.sub(r"</?a[^>]*>", "", message))
         if criticalerror:
-            QtWidgets.QMessageBox.critical(self, "MiruTomo", message)
+            QtWidgets.QMessageBox.critical(self, "Kinomate", message)
         message = message.replace("&", "&amp;").replace('"', "&quot;").replace("<", "&lt;").replace(">", "&gt;")
         message = message.replace("&lt;a href=&quot;https://syncplay.pl/trouble&quot;&gt;", '<a href="https://syncplay.pl/trouble">').replace("&lt;/a&gt;", "</a>")
         message = message.replace("&lt;a href=&quot;https://mpv.io/&quot;&gt;", '<a href="https://mpv.io/">').replace("&lt;/a&gt;", "</a>")
@@ -1039,13 +1039,13 @@ class MainWindow(QtWidgets.QMainWindow):
         self.saveSettings()
 
     def loadMediaBrowseSettings(self):
-        settings = QSettings("MiruTomo", "MediaBrowseDialog")
+        settings = QSettings("Kinomate", "MediaBrowseDialog")
         settings.beginGroup("MediaBrowseDialog")
         self.mediadirectory = settings.value("mediadir", "")
         settings.endGroup()
 
     def saveMediaBrowseSettings(self):
-        settings = QSettings("MiruTomo", "MediaBrowseDialog")
+        settings = QSettings("Kinomate", "MediaBrowseDialog")
         settings.beginGroup("MediaBrowseDialog")
         settings.setValue("mediadir", self.mediadirectory)
         settings.endGroup()
@@ -2066,12 +2066,12 @@ class MainWindow(QtWidgets.QMainWindow):
                     updateURL = constants.SYNCPLAY_DOWNLOAD_URL
         if updateURL is not None:
             reply = QtWidgets.QMessageBox.question(
-                self, "MiruTomo",
+                self, "Kinomate",
                 updateMessage, QtWidgets.QMessageBox.StandardButton.Yes | QtWidgets.QMessageBox.StandardButton.No)
             if reply == QtWidgets.QMessageBox.Yes:
                 self.QtGui.QDesktopServices.openUrl(QUrl(updateURL))
         elif userInitiated:
-            QtWidgets.QMessageBox.information(self, "MiruTomo", updateMessage)
+            QtWidgets.QMessageBox.information(self, "Kinomate", updateMessage)
         else:
             self.showMessage(updateMessage)
 
@@ -2169,7 +2169,7 @@ class MainWindow(QtWidgets.QMainWindow):
         self.playlist.remove_selected_items()
 
     def saveSettings(self):
-        settings = QSettings("MiruTomo", "MainWindow")
+        settings = QSettings("Kinomate", "MainWindow")
         settings.beginGroup("MainWindow")
         settings.setValue("size", self.size())
         settings.setValue("pos", self.pos())
@@ -2179,7 +2179,7 @@ class MainWindow(QtWidgets.QMainWindow):
         settings.setValue("autoplayChecked", self.autoplayPushButton.isChecked())
         settings.setValue("autoplayMinUsers", self.autoplayThresholdSpinbox.value())
         settings.endGroup()
-        settings = QSettings("MiruTomo", "Interface")
+        settings = QSettings("Kinomate", "Interface")
         settings.beginGroup("Update")
         settings.setValue("lastCheckedQt", self.lastCheckedForUpdates)
         settings.endGroup()
@@ -2189,7 +2189,7 @@ class MainWindow(QtWidgets.QMainWindow):
         settings.endGroup()
 
     def loadSettings(self):
-        settings = QSettings("MiruTomo", "MainWindow")
+        settings = QSettings("Kinomate", "MainWindow")
         settings.beginGroup("MainWindow")
         self.resize(settings.value("size", QSize(700, 500)))
         movePos = settings.value("pos", QPoint(200, 200))
@@ -2217,7 +2217,7 @@ class MainWindow(QtWidgets.QMainWindow):
         self.autoplayThresholdSpinbox.setValue(int(settings.value("autoplayMinUsers", 2)))
         self.autoplayThresholdSpinbox.blockSignals(False)
         settings.endGroup()
-        settings = QSettings("MiruTomo", "Interface")
+        settings = QSettings("Kinomate", "Interface")
         settings.beginGroup("Update")
         self.lastCheckedForUpdates = settings.value("lastCheckedQt", None)
         settings.endGroup()
@@ -2243,7 +2243,7 @@ class MainWindow(QtWidgets.QMainWindow):
                 self.setWindowFlags(self.windowFlags() & Qt.AA_DontUseNativeMenuBar)
             except TypeError:
                 self.setWindowFlags(self.windowFlags())
-        self.setWindowTitle("MiruTomo " + mirutomo_version)
+        self.setWindowTitle("Kinomate " + kinomate_version)
         self.mainLayout = QtWidgets.QVBoxLayout()
         self.addTopLayout(self)
         self.addBottomLayout(self)
