@@ -1,4 +1,9 @@
+# Changed for Kinomate in 2026, see NOTICE.md. The changes are GPL-3.0, the original is Apache-2.0
+import os
+
 import syncplay.players
+from syncplay.players.defaultPlayer import getDefaultPlayerPaths
+from syncplay.utils import getOwnPlayerPath
 
 
 class PlayerFactory(object):
@@ -10,6 +15,18 @@ class PlayerFactory(object):
         for player in self._players:
             l.extend(player.getDefaultPlayerPathsList())
         return l
+
+    def getPlayerPathForNewPerson(self):
+        """The player this person already uses, if we can control it. Otherwise the mpv that came with Kinomate, or the first one found."""
+        for path in getDefaultPlayerPaths():
+            if self.getPlayerByPath(path):
+                return self.getExpandedPlayerPathByPath(path)
+        if getOwnPlayerPath():
+            return getOwnPlayerPath()
+        for path in self.getAvailablePlayerPaths():
+            if os.path.isfile(path):
+                return path
+        return None
 
     def getPlayerByPath(self, path):
         for player in self._players:

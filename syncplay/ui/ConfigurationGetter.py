@@ -32,7 +32,7 @@ class ConfigurationGetter(object):
             "room": "",
             "roomList": [],
             "password": None,
-            "playerPath": utils.getOwnPlayerPath(),
+            "playerPath": None,
             "perPlayerArguments": None,
             "mediaSearchDirectories": None,
             "sharedPlaylistEnabled": True,
@@ -524,6 +524,8 @@ class ConfigurationGetter(object):
             print(getMessage("version-message").format(version, milestone))
             sys.exit()
         self._overrideConfigWithArgs(args)
+        if not self._config['playerPath']:
+            self._config['playerPath'] = self._playerFactory.getPlayerPathForNewPerson()
         if not self._config['noGui']:
             try:
                 from syncplay.vendor.Qt import QtWidgets, IsPySide, IsPySide2, IsPySide6, QtGui

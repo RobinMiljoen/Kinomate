@@ -8,6 +8,7 @@ cp -r "$R/syncplay" "$R/syncplayClient.py" "$S/proto/"
 F=0
 python "$T/names.py" "$S/proto" || F=1
 python "$T/catchup.py" "$S/proto" || F=1
+python "$T/player.py" "$S/proto" || F=1
 for m in join settings close; do mkdir -p "$S/start-$m/.config"; (cd "$S/start-$m" && HOME=$PWD XDG_CONFIG_HOME=$PWD/.config python "$T/start.py" "$S/proto" "$S/start-$m" $m > out.txt 2>&1) & done; wait
 cat "$S"/start-*/out.txt; grep -qE "FAIL|Timeout|Traceback" "$S"/start-*/out.txt && F=1; [ "$(cat "$S"/start-*/out.txt | grep -c "^ok")" = 9 ] || { echo "FAIL not every start window test ran"; F=1; }
 for n in clip clip2; do ffmpeg -v error -f lavfi -i testsrc=s=320x180:r=24:d=180 -f lavfi -i sine=d=180 -c:v libx264 -preset ultrafast -c:a aac "$S/media/$n.mkv" & done; wait

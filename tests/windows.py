@@ -145,8 +145,22 @@ def closeWindow(process):
     win32gui.EnumWindows(close, None)
 
 
-def begin(*arguments):
-    return subprocess.Popen([EXE, *arguments], env=dict(os.environ, APPDATA=OUT + "\\appdata"))
+def begin(*arguments, appdata="appdata"):
+    os.makedirs(OUT + "/" + appdata, exist_ok=True)
+    return subprocess.Popen([EXE, *arguments], env=dict(os.environ, APPDATA=OUT + "\\" + appdata))
+
+
+def enter(app):
+    """Past the start window, to the room."""
+    if element(app, "Button", "Join", 15):
+        click(app, "Join")
+    return element(app, "Button", "I'm ready", 20)
+
+
+def status(app):
+    """What Kinomate says about the video: playing or not, and the second it is at."""
+    found = re.search(r"(Playing|Paused)\D*(\d+):(\d\d)", texts(app))
+    return (found[1], int(found[2]) * 60 + int(found[3])) if found else (None, -1)
 
 
 ffmpeg = imageio_ffmpeg.get_ffmpeg_exe()
@@ -240,9 +254,8 @@ try:
     room = "kinomate-test-%d" % int(time.time())
     kinomate = begin("-a", "syncplay.pl:8997", "-n", room, "-r", room, "--no-store", OUT + "\\media\\clip2.mkv")
     app = window(kinomate)
-    if element(app, "Button", "I'm ready", 25):
+    if enter(app):
         time.sleep(6)
-        element(app, "Button", "", 0.1)
         picture("6-server")
         log = texts(app)
         ok("no sign of an unencrypted connection", "TLS" not in log and "encrypt" not in log.lower())
@@ -251,7 +264,50 @@ try:
     closeWindow(kinomate)
     ended = until(lambda: kinomate.poll() is not None, 15)
     ok("closes without a crash again", ended and kinomate.returncode == 0, "exit code %s" % kinomate.returncode)
-    errors = glob.glob(OUT + "/appdata/kinomate-errors.log")
+
+    # Someone who already uses VLC. Installed only now, so the part above was a PC without a known player.
+    print(subprocess.run("choco install vlc -y --no-progress", shell=True, capture_output=True, text=True).stdout[-300:], flush=True)
+    os.makedirs(OUT + "/appdata-vlc/vlc", exist_ok=True)
+    with open(OUT + "/appdata-vlc/vlc/vlcrc", "w", encoding="utf-8") as file:
+        file.write("[qt]\nqt-privacy-ask=0\n[core]\naout=adummy\n")  # Someone who uses VLC has answered that question before
+    others = subprocess.Popen([sys.executable, HERE + "/friend.py", PORT, "vlc", OUT + "/friend-vlc.log", "Sam"], stdin=subprocess.PIPE, text=True)
+    helpers.append(others)
+
+    def tell(command):
+        others.stdin.write(command + "\n")
+        others.stdin.flush()
+
+    kinomate = begin("-a", "127.0.0.1:" + PORT, "-n", "You", "-r", "vlc", OUT + "\\media\\clip2.mkv", appdata="appdata-vlc")
+    app = window(kinomate)
+    ok("VLC user: the room opens", enter(app))
+    ok("VLC user: Kinomate picks VLC by itself", until(lambda: running("vlc.exe"), 15) and not running("mpv.exe"))
+    click(app, "I'm ready")
+    time.sleep(3)
+    tell("play")
+    time.sleep(6)
+    picture("7-vlc")
+    state, second = status(app)
+    ok("VLC user: plays along", state == "Playing" and second >= 3, "%s %s" % (state, second))
+    tell("seek 60")
+    time.sleep(5)
+    state, second = status(app)
+    ok("VLC user: follows a jump", state == "Playing" and 62 <= second <= 68, "%s %s" % (state, second))
+    tell("pause")
+    ok("VLC user: follows a pause", until(lambda: status(app)[0] == "Paused", 6))
+    for process in running("vlc.exe"):
+        subprocess.run(["taskkill", "/F", "/PID", str(process)], capture_output=True)
+    again = element(app, "Button", "Open the video again", 12)
+    ok("VLC user: closing VLC keeps you in the room", bool(again) and kinomate.poll() is None)
+    if again:
+        again.invoke()
+        time.sleep(10)
+        state, second = status(app)
+        ok("VLC user: opening it again goes to the friend's place", state == "Paused" and 62 <= second <= 72, "%s %s" % (state, second))
+    picture("8-vlc-end")
+    closeWindow(kinomate)
+    ended = until(lambda: kinomate.poll() is not None, 15)
+    ok("VLC user: closes without a crash", ended and kinomate.returncode == 0, "exit code %s" % kinomate.returncode)
+    errors = glob.glob(OUT + "/appdata*/kinomate-errors.log")
     ok("no errors were written down", not errors, open(errors[0], encoding="utf-8").read()[-3000:] if errors else "")
 finally:
     for process in helpers + ([kinomate] if kinomate and kinomate.poll() is None else []):
