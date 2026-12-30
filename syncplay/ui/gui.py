@@ -1486,6 +1486,12 @@ class MainWindow(QtWidgets.QMainWindow):
     def drop(self):
         self.close()
 
+    def destroyWindows(self):
+        """Delete all windows while Qt still works. Left to Python at the very end, that sometimes crashed."""
+        self.look.timer.stop()
+        self.deleteLater()
+        QtWidgets.QApplication.sendPostedEvents(None, QtCore.QEvent.DeferredDelete)
+
     def getPlaylistState(self):
         playlistItems = []
         for playlistItem in range(self.playlist.count()):

@@ -50,4 +50,4 @@ for when,step in ((4,a1),(7,a2),(10,a3),(12,a4),(14,a5),(18,a6),(19,a7),(24,a8),
         except BaseException as e:
             import traceback; bad.append('error'); L('FAIL',step.__name__,traceback.format_exc()); 
     reactor.callLater(when,run)
-reactor.callLater(44,lambda:os._exit(3)); c.start(cfg['host'],cfg['port']); fr.kill()
+reactor.callLater(44,lambda:os._exit(3)); c.start(cfg['host'],cfg['port']); hasattr(gui,'destroyWindows') and gui.destroyWindows(); fr.kill()

@@ -41,5 +41,5 @@ def safe(f):
     return g
 for t,f in steps: reactor.callLater(t,safe(f))
 reactor.callLater(55,lambda:(L('TIMEOUT still running'),os._exit(3)))
-c.start(cfg['host'],cfg['port'])
+c.start(cfg['host'],cfg['port']); hasattr(gui,'destroyWindows') and gui.destroyWindows()
 L('Syncplay ended'); fr.kill()

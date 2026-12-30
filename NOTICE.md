@@ -19,6 +19,7 @@ The full texts and links Syncplay gives for these are in `syncplay/resources/thi
 Every changed Python file says so at the top. The exact changes: `git diff 993232a`.
 - `client.py`, `constants.py`: stay in the room without a player, catch up with the room, calmer messages, safe handling of links, own settings file
 - `players/mpv.py`, `players/vlc.py`, `python_mpv_jsonipc.py`: closing the player no longer closes the app, no freeze
+- `clientManager.py`: closes the windows in order at the end, no crash
 - `ui/gui.py`, `ui/GuiConfiguration.py`, `ui/ConfigurationGetter.py`: the new buttons and the link bar, own name, no check for Syncplay updates
 - `players/mpv.py`: also, a folder called mpv is no longer taken for the player
 - `messages.py`, `messages_en.py`, `__init__.py`: our name and new texts

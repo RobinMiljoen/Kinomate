@@ -37,4 +37,4 @@ def safe(f):
         except Exception: L('ERROR',traceback.format_exc())
     return g
 for t,f in steps: reactor.callLater(t,safe(f))
-reactor.callLater(54,lambda:os._exit(3)); c.start(cfg['host'],cfg['port']); fr.kill()
+reactor.callLater(54,lambda:os._exit(3)); c.start(cfg['host'],cfg['port']); hasattr(gui,'destroyWindows') and gui.destroyWindows(); fr.kill()
