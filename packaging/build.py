@@ -1,5 +1,5 @@
-"""Makes dist/Kinomate/Kinomate.exe. Run on Windows, in the main folder: python windows/build.py
-After that, windows/installer.iss (Inno Setup 6.5 or newer) makes the installer from it."""
+"""Makes the folder dist/Kinomate with the whole app in it, on Windows or Linux: python packaging/build.py
+After that, packaging/installer.iss (Inno Setup 6.5 or newer) or packaging/appimage.sh makes one file of it."""
 import importlib.metadata
 import os
 import re
@@ -13,6 +13,7 @@ os.chdir(ROOT)
 sys.path.insert(0, ROOT)
 from syncplay import kinomate_version
 
+WINDOWS = sys.platform == "win32"
 numbers = tuple(int(number) for number in (kinomate_version + ".0.0.0").split(".")[:4])
 os.makedirs("build", exist_ok=True)
 with open("build/version.txt", "w", encoding="utf-8") as file:
@@ -22,10 +23,13 @@ StringStruct('ProductVersion', '{1}'), StringStruct('FileVersion', '{1}'), Strin
 VarFileInfo([VarStruct('Translation', [1033, 1200])])])""".format(numbers, kinomate_version))
 
 arguments = ["syncplayClient.py", "--name", "Kinomate", "--windowed", "--noconfirm", "--clean",
-             "--icon", "syncplay/resources/icon.ico", "--version-file", "build/version.txt",
-             "--add-data", "syncplay/resources;resources", "--exclude-module", "tkinter"]
+             "--add-data", "syncplay/resources{}resources".format(os.pathsep), "--exclude-module", "tkinter"]
 # Syncplay finds these while running, so PyInstaller can't see that they are needed
-for module in ("PySide6.QtCore", "PySide6.QtGui", "PySide6.QtWidgets", "service_identity", "win32event", "win32api", "win32con", "win32gui"):
+modules = ["PySide6.QtCore", "PySide6.QtGui", "PySide6.QtWidgets", "service_identity"]
+if WINDOWS:
+    arguments += ["--icon", "syncplay/resources/icon.ico", "--version-file", "build/version.txt"]
+    modules += ["win32event", "win32api", "win32con", "win32gui"]
+for module in modules:
     arguments += ["--hidden-import", module]
 PyInstaller.__main__.run(arguments)
 
@@ -34,7 +38,8 @@ target = os.path.join("dist", "Kinomate", "licences")
 os.makedirs(target)
 for name in ("LICENSE", "NOTICE.md", "LICENSES/Apache-2.0.txt"):
     shutil.copy(name, target)
-shutil.copy(os.path.join(sys.base_prefix, "LICENSE.txt"), os.path.join(target, "Python.txt"))
+python = [os.path.join(sys.base_prefix, "LICENSE.txt"), os.path.join(os.path.dirname(os.__file__), "LICENSE.txt")]
+shutil.copy(next(path for path in python if os.path.isfile(path)), os.path.join(target, "Python.txt"))
 count = 0
 for package in importlib.metadata.distributions():
     for path in package.files or []:

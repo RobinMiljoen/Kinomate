@@ -23,12 +23,13 @@ Every changed Python file says so at the top. The exact changes: `git diff 99323
 - `ui/gui.py`, `ui/GuiConfiguration.py`, `ui/ConfigurationGetter.py`: the new buttons and the link bar, own name, no check for Syncplay updates
 - `players/mpv.py`: also, a folder called mpv is no longer taken for the player, and finding mpv on Windows
 - `players/playerFactory.py`: starts with the player someone already uses
+- `ep_client.py`, `utils.py`: the Linux download starts players with the computer's own libraries
 - `utils.py`: finds the mpv from our installer, and writes errors to a file when there is no console
 - `messages.py`, `messages_en.py`, `__init__.py`: our name and new texts
 - Syncplay's logo is replaced by ours in every image of the app: `icon.ico`, `icon.icns`, `syncplay.png`, `syncplayAbout*.png`, `iina-bkg.png` and `hicolor/`. The file names stayed
 - `README.md` is new, `LICENSE` moved to `LICENSES/Apache-2.0.txt`, `.github/workflows/build.yml` only runs by hand
 
-New and ours, GPL-3.0: `syncplay/ui/look.py` (the look of the windows), `syncplay/players/defaultPlayer.py`, `windows/`, `syncplay/resources/look-arrow.png`, `scripts/`, `tests/`, `mpv/`, `icon/`.
+New and ours, GPL-3.0: `syncplay/ui/look.py` (the look of the windows), `syncplay/players/defaultPlayer.py`, `packaging/`, `syncplay/resources/look-arrow.png`, `scripts/`, `tests/`, `mpv/`, `icon/`.
 
 ## Used, but not in this repository
 | Project | Licence |
@@ -42,7 +43,8 @@ New and ours, GPL-3.0: `syncplay/ui/look.py` (the look of the windows), `syncpla
 | [certifi](https://github.com/certifi/python-certifi) | MPL-2.0 |
 | [PyInstaller](https://github.com/pyinstaller/pyinstaller), makes the Windows app | GPL-2.0-or-later, with an exception for the apps it makes |
 | [Inno Setup](https://jrsoftware.org/isinfo.php), makes the Windows installer | Inno Setup License |
+| [AppImage](https://github.com/AppImage), makes the one file for Linux | MIT |
 
-The Windows version has these with it, with their licences in its folder `licences`. mpv is not in our download: the installer gets it from mpv's own page.
+The downloads have these with them, with their licences in the folder `licences`. mpv is not in them: on Windows the installer gets it from mpv's own page, on Linux it is your own.
 
 [Stremio](https://www.stremio.com) is a separate app. Kinomate only opens links that you or a friend copied from it.

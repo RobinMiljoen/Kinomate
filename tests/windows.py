@@ -1,5 +1,5 @@
 """Clicks through the installed Kinomate on Windows, with its own mpv and a pretend friend:
-python tests/windows.py <Kinomate.exe> <folder for pictures and logs>       Used by .github/workflows/windows.yml"""
+python tests/windows.py <Kinomate.exe> <folder for pictures and logs>       Used by .github/workflows/kinomate.yml"""
 import glob
 import json
 import os

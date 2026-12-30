@@ -13,6 +13,12 @@ Kinomate is [Syncplay](https://syncplay.pl) with changes that make it calmer and
 
 It needs Windows 10 or 11 (64-bit), and no administrator. The video player mpv comes along, straight from [mpv's own page](https://github.com/mpv-player/mpv/releases). Remove it like any other app, in Windows' Settings.
 
+## Get it on Linux
+1. Download [Kinomate-Linux.AppImage](https://github.com/RobinMiljoen/Kinomate/releases/latest/download/Kinomate-Linux.AppImage), make it executable (right-click, Properties, Permissions) and open it.
+2. Type your name and the room you agreed on, and click **Join**.
+
+It needs mpv or VLC, from your package manager (the Flatpak versions can't be controlled). All versions are under [Releases](https://github.com/RobinMiljoen/Kinomate/releases).
+
 **Not made by the people of Syncplay, and not connected to them.** The name and logo of Syncplay are theirs. Problems with Kinomate belong here, not with them.
 
 ## What is different
@@ -28,10 +34,9 @@ It needs Windows 10 or 11 (64-bit), and no administrator. The video player mpv c
 ## Ideas for later
 - A Start a party button, where one person chooses what everyone watches (Syncplay's managed rooms can already do this)
 - The video inside the Kinomate window
-- A ready app for Linux
 
-## Get it on Linux
-It needs Python, PySide6, Twisted and mpv. The three packages with "pem", "openssl" and "service-identity" make the connection encrypted. On CachyOS or Arch:
+## Run it from this folder (Linux)
+To change the code, or to have it in the app menu. It needs Python, PySide6, Twisted and mpv. The three packages with "pem", "openssl" and "service-identity" make the connection encrypted. On CachyOS or Arch:
 ```bash
 sudo pacman -S --needed mpv pyside6 python-twisted python-pem python-pyopenssl python-service-identity
 ```
@@ -48,7 +53,7 @@ This puts Kinomate in the app menu, next to a normal Syncplay if you have one, a
 | `syncplay/` | The app. It keeps Syncplay's file names, so fixes from Syncplay are easy to take over |
 | `syncplay/ui/look.py` | The look of the windows |
 | `scripts/` | Install and uninstall on Linux, and making the icons |
-| `windows/` | Makes the installer for Windows. GitHub does it after every change, installs it on a clean Windows and tries it (`tests/windows.py`) |
+| `packaging/` | Makes the downloads for Windows and Linux. GitHub does it after every change and tries both (`tests/windows.py`, `tests/appimage.py`). For a release: change `kinomate_version` in `syncplay/__init__.py`, then push a tag with the same number, like `v0.4` |
 | `mpv/uosc.conf` | Our settings for the uosc skin |
 | `icon/kinomate.svg` | The icon |
 | `tests/test.sh` | Tests the app next to the original Syncplay, about a minute |

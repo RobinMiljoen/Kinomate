@@ -194,6 +194,16 @@ def findWorkingDir():
     return path
 
 
+def restoreLibraryPath():
+    """The Linux download has its own libraries. The player and other programs we start must not get those, but the computer's."""
+    if isLinux() and getattr(sys, 'frozen', ''):
+        original = os.environ.pop("LD_LIBRARY_PATH_ORIG", None)
+        if original is None:
+            os.environ.pop("LD_LIBRARY_PATH", None)
+        else:
+            os.environ["LD_LIBRARY_PATH"] = original
+
+
 def getOwnPlayerPath():
     """The mpv that Kinomate's installer for Windows puts next to it. None if there is none."""
     path = os.path.join(os.path.dirname(sys.executable), "mpv", "mpv.exe")

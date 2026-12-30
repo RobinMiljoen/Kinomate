@@ -1,4 +1,4 @@
-; Makes Kinomate-Setup.exe from dist\Kinomate:  iscc /DAppVersion=0.4 windows\installer.iss
+; Makes Kinomate-Setup.exe from dist\Kinomate:  iscc /DAppVersion=0.4 packaging\installer.iss
 ; For one user, without administrator. mpv comes from mpv's own page, and is only used when it is exactly the file we tested.
 #define MpvVersion "0.42.0"
 #define MpvFile "mpv-v" + MpvVersion + "-x86_64-w64-mingw32-full.zip"
