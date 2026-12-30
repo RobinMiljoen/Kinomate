@@ -100,11 +100,11 @@ class MpvPlayer(BasePlayer):
             elif playerPathExists(playerPath + "\\mpv.exe"):
                 playerPath += "\\mpv.exe"
                 return playerPath
-        if os.access(playerPath, os.X_OK):
+        if os.path.isfile(playerPath) and os.access(playerPath, os.X_OK):  # Not a folder called mpv
             return playerPath
         for path in os.environ['PATH'].split(':'):
             path = os.path.join(os.path.realpath(path), playerPath)
-            if os.access(path, os.X_OK):
+            if os.path.isfile(path) and os.access(path, os.X_OK):
                 return path
 
     @staticmethod

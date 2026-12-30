@@ -22,7 +22,7 @@ class InvalidConfigValue(Exception):
 class ConfigurationGetter(object):
     def __init__(self):
         self._config = {
-            "host": None,
+            "host": "syncplay.pl:8999",
             "port": constants.DEFAULT_PORT,
             "name": None,
             "debug": False,

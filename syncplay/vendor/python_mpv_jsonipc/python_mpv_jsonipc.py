@@ -179,6 +179,8 @@ class UnixSocket(threading.Thread):
                     json_data = json.loads(item)
                     self.callback(json_data)
                 data = b''
+        except ConnectionResetError:
+            log.info("MPV was closed.")  # Normal, the same as an empty answer above
         except Exception as ex:
             log.error("Socket connection died.", exc_info=1)
         if self.quit_callback:

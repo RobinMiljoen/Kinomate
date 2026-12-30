@@ -9,8 +9,8 @@ rsvg-convert -w 64 icon/mirutomo.svg -o $R/syncplayAbout.png
 rsvg-convert -w 128 icon/mirutomo.svg -o "$R/syncplayAbout@2x.png"
 QT_QPA_PLATFORM=offscreen python - "$R" <<'P'
 import sys
-from PySide6.QtCore import Qt
-from PySide6.QtGui import QGuiApplication, QImage, QPainter
+from PySide6.QtCore import QPoint, Qt
+from PySide6.QtGui import QColor, QGuiApplication, QImage, QPainter, QPen
 app = QGuiApplication([])
 r = sys.argv[1]
 icon = QImage(r + "/syncplay.png")
@@ -21,4 +21,12 @@ painter = QPainter(background)
 painter.drawImage(512, 272, icon)
 painter.end()
 assert background.save(r + "/iina-bkg.png")
+arrow = QImage(24, 24, QImage.Format_ARGB32)
+arrow.fill(Qt.transparent)
+painter = QPainter(arrow)
+painter.setRenderHint(QPainter.Antialiasing)
+painter.setPen(QPen(QColor("#8A8A8E"), 3, Qt.SolidLine, Qt.RoundCap, Qt.RoundJoin))
+painter.drawPolyline([QPoint(4, 8), QPoint(12, 16), QPoint(20, 8)])
+painter.end()
+assert arrow.save(r + "/look-arrow.png")
 P

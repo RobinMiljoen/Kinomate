@@ -17,7 +17,11 @@ hic=new.split('own player hiccup')[1].split('ROBIN DOES')[0]; ok('own hiccup sho
 ok('a pause by the friend does show',any(x.startswith('friend paused at') for x in s))
 ok('status line: original %d times, ours %d'%(old.count('File diff'),new.count('File diff')),new.count('File diff')<10<old.count('File diff'))
 ok('"opened a Stremio video"','friend opened a Stremio video' in s)
-ok('unknown site asks first',"WINDOW BAR: True 'friend wants to open a video from this site:\\nlocalhost'" in new)
+ok('unknown site asks first',"WINDOW BAR: True 'friend wants to play a video from localhost'" in new)
 e=re.search(r'end: my place (\S+) room (\S+) .*http://localhost',new); ok('Open works and joins the room',bool(e) and abs(float(e[1])-float(e[2]))<1)
 ok('unreadable link is refused and the connection stays',any(x.endswith('It was not opened.') for x in s) and new.split('list http://[abc')[1].count('Connection with server lost')<=1)
+win=log('window.log')
+for line in win.splitlines():
+    if line[7:].startswith(('ok  ','FAIL')): ok(line[12:],line[7:].startswith('ok'))
+ok('the window test ran to the end','RESULT all right' in win)
 sys.exit(bool(bad))

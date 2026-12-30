@@ -122,7 +122,9 @@ class SyncplayClient(object):
         self._lastClosedPlayer = None
         self._catchingUpSince = None
         self._lastCatchUp = None
+        self._catchUpMatches = 0
         self._roomPlaystateKnown = False
+        self._linksFromUser = set()
         self._config = config
 
         self._running = False
@@ -306,10 +308,15 @@ class SyncplayClient(object):
             return True
         if self._lastCatchUp is None or now - self._lastCatchUp > 1:
             hasCaughtUp = paused == self.getGlobalPaused() and abs(position - self.getGlobalPosition()) < constants.SEEK_THRESHOLD
-            if self._lastCatchUp is not None and hasCaughtUp:
+            isFirstCheck = self._lastCatchUp is None
+            self._lastCatchUp = now
+            if hasCaughtUp and not isFirstCheck:
+                self._catchUpMatches += 1  # Once is not enough: a slow mpv can still be repeating the room's position
+                if self._catchUpMatches < 2:
+                    return True
                 self._catchingUpSince = None
                 return False
-            self._lastCatchUp = now
+            self._catchUpMatches = 0
             self._player.setPosition(self.getGlobalPosition() + self.getUserOffset())
             self._player.setPaused(self.getGlobalPaused())
         return True
@@ -735,7 +742,16 @@ class SyncplayClient(object):
             return getMessage("media-stremio-description")
         return getMessage("media-link-description").format(self.getSiteOfLink(name) or "?")
 
+    def isLink(self, text):
+        return text.startswith(("http://", "https://")) and len(text.split()) == 1 and self.getSiteOfLink(text) is not None
+
+    def allowLink(self, link):
+        """The user typed or pasted this link, so do not ask about it. Only this link, and only until the program stops."""
+        self._linksFromUser.add(link)
+
     def isURITrusted(self, URIToTest):
+        if URIToTest in self._linksFromUser:
+            return True
         trustable, trusted = self._isURITrustableAndTrusted(URIToTest)
         return trustable and trusted
 
@@ -761,6 +777,18 @@ class SyncplayClient(object):
             self.establishRewindDoubleCheck()
             self.lastRewindTime = time.time()
             self.autoplayCheck()
+
+    def openNewVideo(self, path):
+        """Open a video the user chose. It starts at 0:00, paused, unless a friend in the room already has it open."""
+        name = path if utils.isURL(path) else os.path.basename(path)
+        if self.userlist.isFileOpenInRoom(name) or path.lower().endswith((".txt", ".m3u", ".m3u8")):
+            self.openFile(path, resetPosition=False, fromUser=True)
+            return
+        self.openFile(path, resetPosition=True, fromUser=True)
+        self.lastAdvanceTime = time.time()
+        if self._protocol and self._protocol.logged:
+            self._protocol.sendMessage({"State": {"playstate": {"position": 0, "paused": True}}})
+        self._playerPaused = True
 
     def fileSwitchFoundFiles(self):
         self.ui.fileSwitchFoundFiles()
@@ -1547,6 +1575,8 @@ class SyncplayUserlist(object):
             if not file_:
                 message = getMessage("room-join-notification").format(username, room)
                 self.ui.showMessage(message, hideFromOSD)
+                if self.isRoomSame(room) and username != self.currentUser.username:
+                    self.ui.showEvent(getMessage("joined-event").format(username))
             else:
                 duration = utils.formatTime(file_['duration'])
                 message = getMessage("playing-notification").format(username, self._client.describeMedia(file_['name']).strip("'"), duration)
@@ -1555,6 +1585,8 @@ class SyncplayUserlist(object):
                 if self.currentUser.room != room:
                     message += getMessage("playing-notification/room-addendum").format(room)
                 self.ui.showMessage(message, hideFromOSD)
+                if self.isRoomSame(room) and file_["name"] != self._client.playlist.getCurrentFilename():
+                    self.ui.showEvent(getMessage("opened-media-notification").format(username, self._client.describeMedia(file_["name"])))
                 if self.currentUser.file and not self.currentUser.isFileSame(file_) and self.currentUser.room == room:
                     fileDifferences = self.getFileDifferencesForUser(self.currentUser.file, file_)
                     if fileDifferences is not None:
@@ -1620,6 +1652,8 @@ class SyncplayUserlist(object):
             self._users.pop(username)
             message = getMessage("left-notification").format(username)
             self.ui.showMessage(message, hideFromOSD)
+            if self.isRoomSame(user.room):
+                self.ui.showEvent(message)
             self._client.lastLeftTime = time.time()
             self._client.lastLeftUser = username
         self.userListChange()
@@ -1744,6 +1778,11 @@ class SyncplayUserlist(object):
             if user.room == self.currentUser.room and user.isReadyWithFile() is not None:
                 return False
         return True
+
+    def isFileOpenInRoom(self, name):
+        """Whether someone else in your room has this video open."""
+        return any(user.room == self.currentUser.room and user.file and utils.sameFilename(user.file["name"], name)
+                   for user in self._users.values())
 
     def isUserInYourRoom(self, username):
         for user in self._users.values():
@@ -1872,6 +1911,13 @@ class UiManager(object):
         else:
             self.showOSDMessage(messageString, duration=constants.OSD_DURATION)
         self.__ui.showMessage(messageString)
+        if hasattr(self.__ui, "showChat"):
+            self.__ui.showChat(username, userMessage)
+
+    def showEvent(self, message):
+        """Something your friends did, for between the chat. Everything else is only in the log."""
+        if hasattr(self.__ui, "showEvent_"):
+            self.__ui.showEvent_(message)
 
     def setSSLMode(self, sslMode, sslInformation=""):
         self.__ui.setSSLMode(sslMode, sslInformation)
@@ -1965,6 +2011,11 @@ class SyncplayPlaylist():
                 return
             return f(self, *args, **kwds)
         return wrapper
+
+    def getCurrentFilename(self):
+        if self._playlist and self._playlistIndex is not None and self._playlistIndex < len(self._playlist):
+            return self._playlist[self._playlistIndex]
+        return None
 
     def openedFile(self):
         self._lastPlaylistIndexChange = time.time()
@@ -2089,6 +2140,8 @@ class SyncplayPlaylist():
             else:
                 messageType = "opened-media-notification"
             self._ui.showMessage(getMessage(messageType).format(username, self._client.describeMedia(filename)), username == self._client.getUsername())
+            if messageType == "opened-media-notification":  # The other two are in the note about the link
+                self._ui.showEvent(getMessage(messageType).format(username, self._client.describeMedia(filename)))
             self.switchToNewPlaylistIndex(index, resetPosition=resetPosition)
 
     def canSwitchToNextPlaylistIndex(self):

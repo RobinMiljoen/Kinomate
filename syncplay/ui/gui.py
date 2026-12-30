@@ -15,6 +15,7 @@ from twisted.internet import task
 
 from syncplay import utils, constants, version, revision, mirutomo_version
 from syncplay.messages import getMessage
+from syncplay.ui.look import RoomLook
 from syncplay.ui.consoleUI import ConsoleUI
 from syncplay.utils import resourcespath
 from syncplay.utils import isLinux, isWindows, isMacOS
@@ -714,6 +715,7 @@ class MainWindow(QtWidgets.QMainWindow):
         self.listTreeView.setRootIsDecorated(False)
         self.listTreeView.expandAll()
         self.updateListGeometry()
+        self.look.updatePeople(currentUser, rooms)
         self._syncplayClient.fileSwitch.setFilenameWatchlist(self.newWatchlist)
         self.fillRoomsCombobox()
 
@@ -933,8 +935,16 @@ class MainWindow(QtWidgets.QMainWindow):
     def showDebugMessage(self, message):
         print(message)
 
+    def showChat(self, username, message):
+        self.look.showChat(username, message)
+
+    def showEvent_(self, message):
+        self.look.showEvent(message)
+
     def showErrorMessage(self, message, criticalerror=False):
         message = str(message)
+        if message != getMessage("no-media-directories-error"):  # That one comes at every start, the log is enough
+            self.look.showError(re.sub(r"</?a[^>]*>", "", message))
         if criticalerror:
             QtWidgets.QMessageBox.critical(self, "MiruTomo", message)
         message = message.replace("&", "&amp;").replace('"', "&quot;").replace("<", "&lt;").replace(">", "&gt;")
@@ -1092,7 +1102,7 @@ class MainWindow(QtWidgets.QMainWindow):
             self.mediadirectory = os.path.dirname(fileName)
             self._syncplayClient.fileSwitch.setCurrentDirectory(self.mediadirectory)
             self.saveMediaBrowseSettings()
-            self._syncplayClient.openFile(fileName, resetPosition=False, fromUser=True)
+            self._syncplayClient.openNewVideo(fileName)
 
     @needsClient
     def OpenAddFilesToPlaylistDialog(self):
@@ -1349,7 +1359,7 @@ class MainWindow(QtWidgets.QMainWindow):
             self, getMessage("promptforstreamurl-msgbox-label"),
             getMessage("promptforstreamurlinfo-msgbox-label"), QtWidgets.QLineEdit.Normal, "")
         if ok and streamURL != '':
-            self._syncplayClient.openFile(streamURL, resetPosition=False, fromUser=True)
+            self.playLink(streamURL)
 
     @needsClient
     def reopenPlayer(self):
@@ -1381,22 +1391,42 @@ class MainWindow(QtWidgets.QMainWindow):
 
     def playerStateChange(self, isOpen):
         self.openPlayerButton.setEnabled(not isOpen)
+        self.closedFrame.setVisible(not isOpen)
 
     @needsClient
     def pasteLink(self):
         link = QtWidgets.QApplication.clipboard().text().strip()
-        if not link.startswith(("http://", "https://")) or len(link.split()) != 1:
-            self.showErrorMessage(getMessage("pastelink-nolink-error"))
+        if not self._syncplayClient.isLink(link):
+            self.look.showError(getMessage("pastelink-nolink-error"))
             return
+        self.playLink(link)
+
+    @needsClient
+    def playTypedLink(self):
+        link = self.linkInput.text().strip()
+        if link and self.playLink(link):
+            self.linkInput.clear()
+
+    @needsClient
+    def playLink(self, link):
+        """Play a link the user chose, from the start and for everyone in the room."""
+        link = link.strip()
+        if not self._syncplayClient.isLink(link):
+            self.look.showError(getMessage("link-wrong-error"))
+            return False
+        self.askToOpenLink(None)
+        self._syncplayClient.allowLink(link)
         if "://{}/".format(constants.STREMIO_LOCAL_SERVER) in link:
             self.showMessage(getMessage("pastelink-stremio-notification"))
         client = self._syncplayClient
         if client.sharedPlaylistIsEnabled() and client.isConnectedAndInARoom():
             if link not in client.playlist._playlist:
                 client.playlist.addToPlaylist(link)
+            client.launchPlayer()  # Does nothing if it is open
             client.playlist.changeToPlaylistIndex(client.playlist._playlist.index(link), resetPosition=True)
         else:
-            client.openFile(link, resetPosition=False, fromUser=True)
+            client.openNewVideo(link)
+        return True
 
     @needsClient
     def createControlledRoom(self):
@@ -1982,11 +2012,7 @@ class MainWindow(QtWidgets.QMainWindow):
             self.showDebugMessage("Tried to set AutoplayState too soon")
 
     def updateReadyIcon(self):
-        ready = self.readyPushButton.isChecked()
-        if ready:
-            self.readyPushButton.setIcon(QtGui.QPixmap(resourcespath + 'tick_checkbox.png'))
-        else:
-            self.readyPushButton.setIcon(QtGui.QPixmap(resourcespath + 'empty_checkbox.png'))
+        self.look.updateReady()
 
     def updateAutoPlayIcon(self):
         ready = self.autoplayPushButton.isChecked()
@@ -2050,10 +2076,8 @@ class MainWindow(QtWidgets.QMainWindow):
             event.acceptProposedAction()
 
     def dropEvent(self, event):
-        rewindFile = False
         if QtGui.QDropEvent.proposedAction(event) == Qt.MoveAction:
             QtGui.QDropEvent.setDropAction(event, Qt.CopyAction)  # Avoids file being deleted
-            rewindFile = True
         data = event.mimeData()
         urls = data.urls()
         if urls and urls[0].scheme() == 'file':
@@ -2064,12 +2088,7 @@ class MainWindow(QtWidgets.QMainWindow):
                 dropfilepath = os.path.abspath(NSURL.URLWithString_(pathString).filePathURL().path())
             else:
                 dropfilepath = os.path.abspath(str(url.toLocalFile()))
-            if rewindFile == False:
-                self._syncplayClient.openFile(dropfilepath, resetPosition=False, fromUser=True)
-            else:
-                self._syncplayClient.setPosition(0)
-                self._syncplayClient.openFile(dropfilepath, resetPosition=True, fromUser=True)
-                self._syncplayClient.setPosition(0)
+            self._syncplayClient.openNewVideo(dropfilepath)
 
     def setPlaylist(self, newPlaylist, newIndexFilename=None):
         if self.updatingPlaylist:
@@ -2225,6 +2244,7 @@ class MainWindow(QtWidgets.QMainWindow):
         self.loadMenubar(self, passedBar)
         self.populateMenubar(self)
         self.addMainFrame(self)
+        self.look = RoomLook(self)
         self.loadSettings()
         self.setWindowIcon(QtGui.QPixmap(resourcespath + "syncplay.png"))
         self.setWindowFlags(self.windowFlags() & Qt.WindowCloseButtonHint & Qt.WindowMinimizeButtonHint & ~Qt.WindowContextHelpButtonHint)

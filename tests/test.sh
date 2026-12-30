@@ -7,14 +7,18 @@ git -C "$R" archive 993232a | tar -x -C "$S/stock" || exit 1  # Syncplay 1.7.6
 cp -r "$R/syncplay" "$R/syncplayClient.py" "$S/proto/"
 F=0
 python "$T/names.py" "$S/proto" || F=1
+python "$T/catchup.py" "$S/proto" || F=1
+for m in join settings close; do mkdir -p "$S/start-$m/.config"; (cd "$S/start-$m" && HOME=$PWD XDG_CONFIG_HOME=$PWD/.config python "$T/start.py" "$S/proto" "$S/start-$m" $m > out.txt 2>&1) & done; wait
+cat "$S"/start-*/out.txt; grep -qE "FAIL|Timeout|Traceback" "$S"/start-*/out.txt && F=1; [ "$(cat "$S"/start-*/out.txt | grep -c "^ok")" = 9 ] || { echo "FAIL not every start window test ran"; F=1; }
 for n in clip clip2; do ffmpeg -v error -f lavfi -i testsrc=s=320x180:r=24:d=180 -f lavfi -i sine=d=180 -c:v libx264 -preset ultrafast -c:a aac "$S/media/$n.mkv" & done; wait
 python "$T/hang.py" "$S/stock" 2>/dev/null & python "$T/hang.py" "$S/proto" 2>/dev/null > "$S/hang.txt" & H=$!
-P=''; for x in 18973 18974 18975 18976; do python "$S/stock/syncplayServer.py" --port $x --ipv4-only > /dev/null 2>&1 & P="$P $!"; done
+P=''; for x in 18973 18974 18975 18976 18977; do python "$S/stock/syncplayServer.py" --port $x --ipv4-only > /dev/null 2>&1 & P="$P $!"; done
 python "$T/web.py" & P="$P $!"; sleep 1.5; W=$H
 bash "$T/run-one.sh" driver.py "$S/proto" 18973 closing & W="$W $!"; bash "$T/run-one.sh" driver.py "$S/proto" 18974 stress & W="$W $!"
 bash "$T/run-one.sh" msgs.py "$S/stock" 18975 messages-original & W="$W $!"; bash "$T/run-one.sh" msgs.py "$S/proto" 18976 messages-new & W="$W $!"
+bash "$T/run-one.sh" window.py "$S/proto" 18977 window & W="$W $!"
 wait $W; kill $P
 python "$T/check.py" "$S" || F=1
 grep -q 'stuck for 0\.' "$S/hang.txt" && echo "ok   no freeze when mpv dies" || { echo "FAIL freeze when mpv dies"; F=1; }
-grep -lE 'Traceback|Unhandled' "$S"/{closing,stress,messages-new}.out && { echo "FAIL errors, see the files above"; F=1; }
+grep -lE 'Traceback|Unhandled' "$S"/{closing,stress,messages-new,window}.out && { echo "FAIL errors, see the files above"; F=1; }
 echo "Logs are in $S (can be deleted)"; exit $F

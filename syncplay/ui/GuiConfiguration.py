@@ -9,6 +9,7 @@ from syncplay import constants
 from syncplay import utils
 from syncplay.messages import getMessage, getLanguages, setLanguage, getInitialLanguage
 from syncplay.players.playerFactory import PlayerFactory
+from syncplay.ui.look import StartWindow
 from syncplay.utils import isBSD, isLinux, isMacOS, isWindows
 from syncplay.utils import resourcespath, posixresourcespath, playerPathExists
 
@@ -42,7 +43,8 @@ class GuiConfiguration:
             self.app = QtWidgets.QApplication(sys.argv)
         dialog = ConfigDialog(self.config, self._availablePlayerPaths, self.error, self.defaultConfig)
         configLoop = QEventLoop()
-        dialog.show()
+        startWindow = StartWindow(dialog)
+        startWindow.show()
         dialog.closed.connect(configLoop.quit)
         configLoop.exec_()
 

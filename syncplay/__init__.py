@@ -3,5 +3,5 @@ version = '1.7.6'
 revision = ' stable'
 milestone = 'Yoitsu'
 release_number = '119'
-mirutomo_version = '0.1'  # Ours. The version above is the Syncplay it is built on, servers and friends need that one
+mirutomo_version = '0.2'  # Ours. The version above is the Syncplay it is built on, servers and friends need that one
 projectURL = 'https://syncplay.pl/'
