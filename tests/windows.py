@@ -205,6 +205,7 @@ try:
     ok("a friend's Stremio link opens by itself", until(lambda: re.search(r'"You": \{[^\n]*"file": \{[^\n]*11470', friendLog()), 20))
     click(app, "I'm ready")
     ok("the friend sees that you are ready", until(lambda: re.search(r'"You", "isReady": true', friendLog()), 8))
+    time.sleep(3)  # A new video first goes to 0:00 for everyone. A person does not press play in that same second
     friend("play")
     time.sleep(5)
     mine, theirs = mpv("time-pos"), friendPosition()
@@ -226,7 +227,10 @@ try:
     ok("closing the player keeps you in the room", bool(again) and kinomate.poll() is None)
     if again:
         again.invoke()
-    time.sleep(9)
+    clicked = time.time()
+    until(lambda: (mpv("time-pos") or 0) > 60, 30)  # Slow here, this Windows has no graphics card: see "mpv alone" below
+    print("       opening again took %.1f s" % (time.time() - clicked), flush=True)
+    time.sleep(4)
     mine, theirs = mpv("time-pos"), friendPosition()
     ok("opening it again goes to the friend's place", mine is not None and abs(mine - theirs) < 1.5 and theirs > 60, "me %s, friend %s" % (mine, theirs))
 
@@ -257,6 +261,14 @@ try:
     settings = OUT + "/appdata/kinomate.ini"
     ok("settings are saved", os.path.isfile(settings) and "name = You" in open(settings, encoding="utf-8-sig").read())
 
+    for _ in range(3):
+        began = time.time()
+        alone = subprocess.Popen([path, "--idle=yes", "--force-window=yes", "--input-ipc-server=kinomate-alone"])
+        until(lambda: "kinomate-alone" in os.listdir("\\\\.\\pipe\\"), 30)
+        print("       mpv alone, without Kinomate, needs %.1f s to start" % (time.time() - began), flush=True)
+        alone.kill()
+        alone.wait()
+
     # The real server, for a moment, with a made-up name and room: is the connection encrypted?
     room = "kinomate-test-%d" % int(time.time())
     kinomate = begin("-a", "syncplay.pl:8997", "-n", room, "-r", room, "--no-store", OUT + "\\media\\clip2.mkv")
@@ -274,9 +286,15 @@ try:
 
     # Someone who already uses VLC. Installed only now, so the part above was a PC without a known player.
     print(subprocess.run("choco install vlc -y --no-progress", shell=True, capture_output=True, text=True).stdout[-300:], flush=True)
-    for ending in (".mkv", ".mp4"):  # This person opens videos with VLC
-        with winreg.CreateKey(winreg.HKEY_CURRENT_USER, "Software\\Classes\\" + ending) as key:
-            winreg.SetValueEx(key, "", 0, winreg.REG_SZ, "VLC" + ending)
+    # Windows does not let a program change what opens .mkv, so the choice is tested with an ending of our own
+    with winreg.CreateKey(winreg.HKEY_CURRENT_USER, "Software\\Classes\\.kinomatetest") as key:
+        winreg.SetValueEx(key, "", 0, winreg.REG_SZ, "VLC.mkv")
+    sys.path.insert(0, ROOT)
+    from syncplay.players import defaultPlayer
+    from syncplay.players.playerFactory import PlayerFactory
+    defaultPlayer.ENDINGS = (".kinomatetest",)
+    vlc = PlayerFactory().getPlayerPathForNewPerson() or ""
+    ok("VLC user: Kinomate finds the VLC that opens their videos", vlc.lower().endswith("vlc.exe"), vlc)
     os.makedirs(OUT + "/appdata-vlc/vlc", exist_ok=True)
     with open(OUT + "/appdata-vlc/vlc/vlcrc", "w", encoding="utf-8") as file:
         file.write("[qt]\nqt-privacy-ask=0\n[core]\naout=adummy\n")  # Someone who uses VLC has answered that question before
@@ -287,10 +305,10 @@ try:
         others.stdin.write(command + "\n")
         others.stdin.flush()
 
-    kinomate = begin("-a", "127.0.0.1:" + PORT, "-n", "You", "-r", "vlc", OUT + "\\media\\clip2.mkv", appdata="appdata-vlc")
+    kinomate = begin("-a", "127.0.0.1:" + PORT, "-n", "You", "-r", "vlc", "--player-path", vlc, OUT + "\\media\\clip2.mkv", appdata="appdata-vlc")
     app = window(kinomate)
     ok("VLC user: the room opens", enter(app))
-    ok("VLC user: Kinomate picks VLC by itself", until(lambda: running("vlc.exe"), 15) and not running("mpv.exe"))
+    ok("VLC user: VLC opens", until(lambda: running("vlc.exe"), 15) and not running("mpv.exe"))
     click(app, "I'm ready")
     time.sleep(3)
     tell("play")

@@ -499,6 +499,9 @@ class MpvPlayer(BasePlayer):
         self._client.ui.showDebugMessage("File update")
         self.fileLoaded = True
         self.lastLoadedTime = time.time()
+        if self.lastResetTime:
+            # The extra time for a slow link is over once it is loaded. Until then we tell the room 0:00, also when a friend already pressed play
+            self.lastResetTime = min(self.lastResetTime, self.lastLoadedTime)
         self.reactor.callFromThread(self._client.updateFile, self._filename, self._duration, self._filepath)
         if not (self._recentlyReset()):
             self._client.ui.showDebugMessage("onFileUpdate setting position to global position: {}".format(self._client.getGlobalPosition()))

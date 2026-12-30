@@ -221,7 +221,7 @@ class MPVProcess:
     def _start_process(self, ipc_socket, args, env):
         self.process = subprocess.Popen(args, env=env)
         ipc_exists = False
-        for _ in range(100): # Give MPV 10 seconds to start.
+        for _ in range(300): # Give MPV 30 seconds to start, a slow PC needs more than 10. (Syncplay change)
             time.sleep(0.1)
             self.process.poll()
             if os.path.exists(ipc_socket):

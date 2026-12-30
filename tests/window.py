@@ -45,11 +45,15 @@ def a11():
     ok('link of a friend asks first',gui.linkFrame.isVisible() and 'evil.example' in gui.linkLabel.text() and name()==S+'1'); snap('-asks'); gui.linkIgnoreButton.click(); ok('No takes it away',not gui.linkFrame.isVisible())
     gui.look.showLog(); gui.look.showRooms(); gui.look.logWindow.grab().save(out+'-log.png'); gui.look.roomsWindow.grab().save(out+'-rooms.png'); gui.look.logWindow.close(); gui.look.roomsWindow.close(); ok('extra windows close, the app stays',c._running and gui.isVisible())
     L('MENU',[a.text() for a in gui.menuButton.menu().actions()]); L('CHAT',repr(chat())); snap('-room')
+def a12(): c.openNewVideo(S+'2')
+def a13(): L(pos(),name()); ok('another link, at 0:00',name()==S+'2' and pos()[0]<1 and pos()[3]); F('play')
+def a14(): L(pos()); p=pos(); ok('play soon after opening a link: we both go on',p[0]>1.5 and p[1]>1.5 and not p[3]); F('seek 50')
+def a15(): L(pos()); p=pos(); ok('a jump soon after opening a link: nobody is pulled back',p[0]>51 and p[1]>51 and not p[3])
 def end(): L('RESULT','FAIL' if bad else 'all right'); gui.close()
-for when,step in ((4,a1),(7,a2),(10,a3),(12,a4),(14,a5),(18,a6),(19,a7),(24,a8),(26,a9),(31,a10),(33,a11),(34,end)): 
+for when,step in ((4,a1),(7,a2),(10,a3),(12,a4),(14,a5),(18,a6),(19,a7),(24,a8),(26,a9),(31,a10),(33,a11),(34,a12),(37,a13),(40,a14),(43,a15),(44,end)): 
     def run(step=step):
         try: step()
         except BaseException as e:
             import traceback; bad.append('error'); L('FAIL',step.__name__,traceback.format_exc()); 
     reactor.callLater(when,run)
-reactor.callLater(44,lambda:os._exit(3)); c.start(cfg['host'],cfg['port']); hasattr(gui,'destroyWindows') and gui.destroyWindows(); fr.kill()
+reactor.callLater(54,lambda:os._exit(3)); c.start(cfg['host'],cfg['port']); hasattr(gui,'destroyWindows') and gui.destroyWindows(); fr.kill()
