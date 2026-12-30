@@ -1419,7 +1419,9 @@ class MainWindow(QtWidgets.QMainWindow):
         if "://{}/".format(constants.STREMIO_LOCAL_SERVER) in link:
             self.showMessage(getMessage("pastelink-stremio-notification"))
         client = self._syncplayClient
-        if client.sharedPlaylistIsEnabled() and client.isConnectedAndInARoom():
+        if client.userlist.isFileOpenInRoom(link):
+            client.openFile(link, resetPosition=False, fromUser=True)  # Join your friend, instead of starting it again for everyone
+        elif client.sharedPlaylistIsEnabled() and client.isConnectedAndInARoom():
             if link not in client.playlist._playlist:
                 client.playlist.addToPlaylist(link)
             client.launchPlayer()  # Does nothing if it is open

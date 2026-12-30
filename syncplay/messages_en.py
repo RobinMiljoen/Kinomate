@@ -21,6 +21,7 @@ en = {
 
     # Client notifications
     "player-closed-notification": "The player is closed. You are still in the room. Click 'Open player' to continue.",
+    "stremio-closed-error": "Stremio is not open on this PC, and this video comes from Stremio. Open Stremio, then the video starts by itself.",
     "link-wrong-error": "That is not a link that can be played. It starts with http:// or https://.",
     "linkinput-hint": "Link to a video",
     "chatinput-hint": "Message",

@@ -21,6 +21,7 @@ Every changed Python file says so at the top. The exact changes: `git diff 99323
 - `players/mpv.py`, `players/vlc.py`, `python_mpv_jsonipc.py`: closing the player no longer closes the app, no freeze
 - `clientManager.py`: closes the windows in order at the end, no crash
 - `ui/gui.py`, `ui/GuiConfiguration.py`, `ui/ConfigurationGetter.py`: the new buttons and the link bar, own name, no check for Syncplay updates
+- `client.py`: shows and opens a link of a friend that is not in the shared playlist, joins a friend instead of starting again, says when Stremio is closed
 - `players/mpv.py`: play or a jump right after opening a link no longer pulls everyone back to 0:00
 - `players/mpv.py`: also, a folder called mpv is no longer taken for the player, and finding mpv on Windows
 - `players/playerFactory.py`: starts with the player someone already uses

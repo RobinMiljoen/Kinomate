@@ -7,6 +7,7 @@ import os
 import os.path
 import random
 import re
+import socket
 import sys
 import threading
 import time
@@ -125,6 +126,7 @@ class SyncplayClient(object):
         self._catchUpMatches = 0
         self._roomPlaystateKnown = False
         self._linksFromUser = set()
+        self._linkWaitingForStremio = None
         self._config = config
 
         self._running = False
@@ -766,6 +768,13 @@ class SyncplayClient(object):
             self.launchPlayer()
             return
 
+        self._linkWaitingForStremio = None
+        if self._isStremioClosed(filePath):
+            self.ui.showErrorMessage(getMessage("stremio-closed-error"))
+            self._linkWaitingForStremio = filePath
+            reactor.callLater(constants.STREMIO_CHECK_INTERVAL, self._openWhenStremioIsOpen, filePath, resetPosition, fromUser)
+            return
+
         self.playlist.openedFile()
         self._catchingUpSince = None if resetPosition else time.time()
         self._lastCatchUp = None
@@ -777,6 +786,26 @@ class SyncplayClient(object):
             self.establishRewindDoubleCheck()
             self.lastRewindTime = time.time()
             self.autoplayCheck()
+
+    def _isStremioClosed(self, link):
+        """A Stremio link comes from the Stremio on this PC. If that is closed, the player would just stay empty."""
+        if "://{}/".format(constants.STREMIO_LOCAL_SERVER) not in link:
+            return False
+        host, port = constants.STREMIO_LOCAL_SERVER.split(":")
+        try:
+            socket.create_connection((host, int(port)), timeout=0.5).close()
+        except OSError:
+            return True
+        return False
+
+    def _openWhenStremioIsOpen(self, link, resetPosition, fromUser):
+        if not self._running or self._linkWaitingForStremio != link:
+            return  # Something else was opened in the meantime
+        if self._isStremioClosed(link):
+            reactor.callLater(constants.STREMIO_CHECK_INTERVAL, self._openWhenStremioIsOpen, link, resetPosition, fromUser)
+            return
+        # Friends can be watching already by now, so then join them
+        self.openFile(link, resetPosition and not self.userlist.isFileOpenInRoom(link), fromUser)
 
     def openNewVideo(self, path):
         """Open a video the user chose. It starts at 0:00, paused, unless a friend in the room already has it open."""
@@ -1545,6 +1574,7 @@ class SyncplayUserlist(object):
     def __init__(self, ui, client):
         self.currentUser = SyncplayUser()
         self._users = {}
+        self._linksOfFriends = {}
         self.ui = ui
         self._client = client
         self._roomUsersChanged = True
@@ -1824,7 +1854,29 @@ class SyncplayUserlist(object):
             self._users[username].setReady(isReady)
         self._client.autoplayCheck()
 
+    def _noticeLinksOfFriends(self):
+        """A friend can open a link without the shared playlist, for example in the normal Syncplay, or before you joined."""
+        links = {user.username: user.file["name"] for user in self._users.values()
+                 if user.room == self.currentUser.room and user.file and utils.isURL(user.file["name"])}
+        for username, link in links.items():
+            if self._linksOfFriends.get(username) != link:
+                # Wait a moment: often the playlist comes right after this, and then that opens it
+                reactor.callLater(constants.FRIEND_LINK_WAIT_TIME, self._followFriend, username, link)
+        self._linksOfFriends = links
+
+    def _followFriend(self, username, link):
+        user, mine = self._users.get(username), self.currentUser.file
+        if not self._client._running or not user or user.room != self.currentUser.room or not user.file or user.file["name"] != link:
+            return
+        if link == self._client.playlist.getCurrentFilename() or (mine and utils.sameFilename(mine["name"], link)):
+            return
+        if not mine and self._client.isURITrusted(link):
+            self._client.openFile(link, resetPosition=False)
+        else:
+            self.ui.askToOpenLink(link, username)
+
     def userListChange(self, room=None):
+        self._noticeLinksOfFriends()
         if room is not None and self.isRoomSame(room):
             self._roomUsersChanged = True
         self.ui.userListChange()

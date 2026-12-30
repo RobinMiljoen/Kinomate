@@ -225,6 +225,7 @@ MPV_NEWFILE_IGNORE_TIME = 1
 MPV_SENDMESSAGE_COOLDOWN_TIME = 0.05
 MPV_MAX_NEWFILE_COOLDOWN_TIME = 3
 STREAM_ADDITIONAL_IGNORE_TIME = 10
+FRIEND_LINK_WAIT_TIME = 1.5  # Seconds
 MPV_LOCK_WAIT_TIME = 0.05
 VLC_OPEN_MAX_WAIT_TIME = 20
 VLC_MIN_PORT = 10000
@@ -366,6 +367,7 @@ DEFAULT_TRUSTED_DOMAINS = ["youtube.com", "youtu.be"]
 PLAYER_CATCH_UP_LOAD_TIME = 1.5  # Seconds after loading before the position from the player can be trusted
 PLAYER_CATCH_UP_MAX_TIME = 30.0  # Seconds a player that was opened again gets to load the video and join the room
 STREMIO_LOCAL_SERVER = "127.0.0.1:11470"  # Address in a copied Stremio stream link, the same on every PC
+STREMIO_CHECK_INTERVAL = 2  # Seconds
 TRUSTABLE_WEB_PROTOCOLS = ["http", "https"]
 
 PRIVATE_FILE_FIELDS = ["path"]

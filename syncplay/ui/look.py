@@ -397,7 +397,7 @@ class RoomLook(object):
             else:
                 ready = bool(user.isReady())
                 status = "" if user.isReady() is None else getMessage("person-ready" if ready else "person-not-ready")
-                if not isMe and currentUser.file and not utils.sameFilename(user.file["name"], currentUser.file["name"]):
+                if not isMe and not (currentUser.file and utils.sameFilename(user.file["name"], currentUser.file["name"])):
                     note = getTitle(user.file["name"])
             people.append((isMe, user.username, status, note, ready))
         people.sort(key=lambda person: (person[0], person[1].lower()))

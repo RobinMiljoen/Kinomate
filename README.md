@@ -26,6 +26,7 @@ It needs mpv or VLC, from your package manager (the Flatpak versions can't be co
 - **A calmer window.** At the start you only type a name and a room, the server is filled in (`syncplay.pl:8997`). Friends on the normal Syncplay need that same address, also the number. After that: a field for a link, the chat, and who is ready. Everything else from Syncplay is in the menu, and technical messages are in a separate log.
 - **A new video starts at 0:00,** paused, for everyone. If a friend already has it open, you join at their place.
 - **Closing the player keeps you in the room.** The Open the video again button brings it back at the place where your friends are.
+- **Joining late works.** The link a friend is watching opens at their place, also when they use the normal Syncplay and opened it without the shared playlist. If Stremio is closed on your PC, Kinomate says so and starts the video when you open it.
 - **Links are easy.** In Stremio: right-click a source, copy the stream link, click Paste. Or type a link. It opens for everyone, paused at the start. A Stremio link needs Stremio open on every PC.
 - **A link from an unknown site asks first,** in one bar with the name of the site: Play, Always allow this site, or No. Links from sites you trust, and from Stremio itself, open right away.
 - **Calmer messages on the video.** "X paused" only when someone really paused, warnings once instead of several times a second, and "Sam opened a Stremio video" instead of a long link.
