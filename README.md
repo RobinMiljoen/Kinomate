@@ -9,7 +9,7 @@ MiruTomo is [Syncplay](https://syncplay.pl) with changes that make it calmer and
 **Not made by the people of Syncplay, and not connected to them.** The name and logo of Syncplay are theirs. Problems with MiruTomo belong here, not with them.
 
 ## What is different
-- **A calmer window.** At the start you only type a name and a room, the server is filled in. After that: a field for a link, the chat, and who is ready. Everything else from Syncplay is in the menu, and technical messages are in a separate log.
+- **A calmer window.** At the start you only type a name and a room, the server is filled in (`syncplay.pl:8997`). Friends on the normal Syncplay need that same address, also the number. After that: a field for a link, the chat, and who is ready. Everything else from Syncplay is in the menu, and technical messages are in a separate log.
 - **A new video starts at 0:00,** paused, for everyone. If a friend already has it open, you join at their place.
 - **Closing the player keeps you in the room.** The Open the video again button brings it back at the place where your friends are.
 - **Links are easy.** In Stremio: right-click a source, copy the stream link, click Paste. Or type a link. It opens for everyone, paused at the start. A Stremio link needs Stremio open on every PC.

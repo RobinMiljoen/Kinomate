@@ -11,7 +11,7 @@ def ok(what,right):
     if not right: bad.append(what)
 def go():
     w=[x for x in QtWidgets.QApplication.topLevelWidgets() if isinstance(x,G.StartWindow)][0]
-    ok('server is filled in, no error, Join waits for a name and room',w.hostInput.currentText()=='syncplay.pl:8999' and not w.error.text() and not w.joinButton.isEnabled()); w.grab().save(out+'-1.png')
+    ok('server is filled in, no error, Join waits for a name and room',w.hostInput.currentText()=='syncplay.pl:8997' and not w.error.text() and not w.joinButton.isEnabled()); w.grab().save(out+'-1.png')
     w.nameInput.setText(' tester '); w.roomInput.setEditText('movie night'); ok('Join works now',w.joinButton.isEnabled()); w.grab().save(out+'-2.png')
     if mode=='settings':
         w.showServer(); w.hostInput.setEditText('own.example:1234'); w.passwordInput.setText('x'); w.showSettings()
@@ -23,5 +23,5 @@ def run(self): QtCore.QTimer.singleShot(500,go); return old(self)
 G.GuiConfiguration.run=run
 try: c=ConfigurationGetter().getConfiguration()
 except SystemExit: ok('closing it stops the program',mode=='close'); sys.exit(bool(bad))
-ok('name, room, server and mpv are right',(c['name'],c['room'],c['host'],int(c['port']))==(('tester','movie night','own.example',1234) if mode=='settings' else ('tester','movie night','syncplay.pl',8999)) and c['playerPath'].endswith('mpv'))
+ok('name, room, server and mpv are right',(c['name'],c['room'],c['host'],int(c['port']))==(('tester','movie night','own.example',1234) if mode=='settings' else ('tester','movie night','syncplay.pl',8997)) and c['playerPath'].endswith('mpv'))
 os._exit(bool(bad))
