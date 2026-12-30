@@ -22,3 +22,35 @@ kinomate.ini
 syncplay.ini
 .syncplay
 *.bundle
+kinomate.ini*
+syncplay.ini*
+
+# Logs: can hold IP addresses, links and what was watched
+*.log
+logs/
+
+# Keys, passwords and logins
+*.pem
+*.key
+id_rsa*
+id_ed25519*
+token*.txt
+secrets.*
+credentials*
+cookies*
+*.sqlite*
+*.db
+
+# Video, torrents, backups and screenshots in the main folder
+*.mkv
+*.mp4
+*.torrent
+*.zip
+/*.png
+/*.jpg
+
+# Own notes
+CLAUDE.md
+CLAUDE.local.md
+notes.txt
+library.json
