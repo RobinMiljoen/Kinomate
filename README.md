@@ -4,7 +4,7 @@ Watch films, series and anime together with friends, each on your own PC, in syn
 
 Kinomate is [Syncplay](https://syncplay.pl) with changes that make it calmer and easier to use. Everything Syncplay can do is still in it, and it uses the same servers and rooms: friends can keep using the normal Syncplay.
 
-**Status: early test version,** for Windows and Linux.
+**Status: early test version.** Tested on Linux with mpv. The Windows version is new and hardly tested yet.
 
 ## Get it on Windows
 1. Download [Kinomate-Setup.exe](https://github.com/RobinMiljoen/Kinomate/releases/latest/download/Kinomate-Setup.exe) and open it.
@@ -48,12 +48,11 @@ This puts Kinomate in the app menu, next to a normal Syncplay if you have one, a
 | `syncplay/` | The app. It keeps Syncplay's file names, so fixes from Syncplay are easy to take over |
 | `syncplay/ui/look.py` | The look of the windows |
 | `scripts/` | Install and uninstall on Linux, and making the icons |
-| `windows/` | Makes the installer for Windows. GitHub does it after every change, and tests it (`tests/windows.py`) |
+| `windows/` | Makes the installer for Windows. GitHub does it after every change, installs it on a clean Windows and tries it (`tests/windows.py`) |
 | `mpv/uosc.conf` | Our settings for the uosc skin |
 | `icon/kinomate.svg` | The icon |
 | `tests/test.sh` | Tests the app next to the original Syncplay, about a minute |
 | `tests/real-syncplay.sh` | The original Syncplay and Kinomate together in one room, about a minute |
-| `tests/try-friend.py` | Try it yourself with a pretend friend who shares a link: `python3 tests/try-friend.py "link"` |
 
 `ci/`, `docs/`, `GNUmakefile`, `setup.py` and the `build` files in the main folder are Syncplay's own and still use its name. They are not adapted yet: don't share packages made with them.
 
