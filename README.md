@@ -4,7 +4,7 @@ Watch films, series and anime together with friends, each on your own PC, in syn
 
 Kinomate is [Syncplay](https://syncplay.pl) with changes that make it calmer and easier to use. Everything Syncplay can do is still in it, and it uses the same servers and rooms: friends can keep using the normal Syncplay.
 
-**Status: early test version.** Tested on Linux with mpv. The Windows version is new and hardly tested yet.
+**Status: early test version,** for Windows and Linux. Every release is tested on both by GitHub first.
 
 ## Get it on Windows
 1. Download [Kinomate-Setup.exe](https://github.com/RobinMiljoen/Kinomate/releases/latest/download/Kinomate-Setup.exe) and open it.
