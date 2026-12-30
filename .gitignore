@@ -15,3 +15,10 @@ dist.7z
 !.appveyor.yml
 !.github
 __pycache__
+
+# Personal settings, never in the project
+mirutomo.ini
+.mirutomo
+syncplay.ini
+.syncplay
+*.bundle
