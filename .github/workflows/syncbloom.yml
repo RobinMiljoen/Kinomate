@@ -53,6 +53,10 @@ jobs:
           cache: pip
           cache-dependency-path: packaging/requirements.txt
       - run: pip install -r packaging/requirements.txt pywinauto pillow imageio-ffmpeg
+      - name: Does Stremio hear what was watched?
+        run: |
+          New-Item -ItemType Directory "$env:RUNNER_TEMP\watched" | Out-Null
+          python tests/watched.py "$pwd" "$env:RUNNER_TEMP\watched"
       - uses: actions/download-artifact@v6
         with:
           name: windows

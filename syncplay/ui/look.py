@@ -237,6 +237,9 @@ class RoomLook(QtCore.QObject):
             menu.addAction(action)
         menu.addSeparator()
         self.makeGlowMenu(menu)
+        window.tellStremioAction = menu.addAction(getMessage("watched-menu-label"))
+        window.tellStremioAction.setCheckable(True)
+        window.tellStremioAction.triggered.connect(window.setTellStremio)
         more = menu.addMenu(getMessage("more-menu-label"))
         for action in (window.playbackAction, window.autoplayAction, window.hideEmptyRoomsAction, window.editroomsAction, None,
                        window.openAction, window.setTrustedDomainsAction, window.setoffsetAction, None,

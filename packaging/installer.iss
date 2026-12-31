@@ -65,6 +65,7 @@ Filename: "{app}\SyncBloom.exe"; Flags: nowait; Check: IsUpdate
 [UninstallDelete]
 Type: filesandordirs; Name: "{app}\mpv"
 Type: filesandordirs; Name: "{localappdata}\SyncBloom\programs"
+Type: files; Name: "{localappdata}\SyncBloom\watched.json"
 Type: dirifempty; Name: "{localappdata}\SyncBloom"
 Type: filesandordirs; Name: "{localappdata}\Kinomate\programs"
 Type: dirifempty; Name: "{localappdata}\Kinomate"

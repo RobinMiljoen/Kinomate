@@ -12,6 +12,7 @@ python "$T/oldname.py" "$S/proto" || F=1
 python "$T/catchup.py" "$S/proto" || F=1
 python "$T/player.py" "$S/proto" || F=1
 python "$T/links.py" "$S/proto" || F=1
+mkdir "$S/watched"; timeout 60 python "$T/watched.py" "$S/proto" "$S/watched" || F=1
 python "$T/vlc.py" "$S/proto" || F=1
 python "$T/videoprogram.py" "$S/proto" || F=1
 for m in "" updates page; do python "$T/update.py" "$R" $m || F=1; done

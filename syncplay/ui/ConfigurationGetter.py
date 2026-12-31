@@ -102,7 +102,8 @@ class ConfigurationGetter(object):
             "chatTimeout": 7,
             "publicServers": [],
             "loadPlaylistFromFile": None,
-            "glow": ""
+            "glow": "",
+            "tellStremio": True
         }
 
         self._defaultConfig = self._config.copy()
@@ -120,6 +121,7 @@ class ConfigurationGetter(object):
 
         self._boolean = [
             "debug",
+            "tellStremio",
             "forceGuiPrompt",
             "noGui",
             "noStore",
@@ -227,7 +229,7 @@ class ConfigurationGetter(object):
                 "chatMoveOSD", "chatOSDMargin",
                 "notificationTimeout", "alertTimeout",
                 "chatTimeout", "chatOutputEnabled",
-                "glow"],
+                "glow", "tellStremio"],
             "general": [
                 "language", "checkForUpdatesAutomatically",
                 "lastCheckedForUpdates"]

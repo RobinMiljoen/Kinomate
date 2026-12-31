@@ -77,6 +77,8 @@ en = {
     "glow-hdr-note": "Needs an HDR screen with HDR switched on",
     "glow-osd-on": "Glow: {}",
     "glow-osd-off": "Glow: off",
+    "watched-menu-label": "Keep track in Stremio",
+    "watched-notification": "Finished. Stremio knows that you watched this",
     "now-paused": "Paused at {}",
     "now-loading": "Loading...",
     "now-playing": "Playing, {}",

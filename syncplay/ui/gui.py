@@ -20,6 +20,7 @@ from syncplay.ui.consoleUI import ConsoleUI
 from syncplay.utils import resourcespath
 from syncplay.utils import isLinux, isWindows, isMacOS
 from syncplay.utils import formatTime, sameFilename, sameFilesize, sameFileduration, RoomPasswordProvider, formatSize, isURL
+from syncplay.watched import Watched
 from syncplay.vendor import Qt
 from syncplay.vendor.Qt import QtCore, QtWidgets, QtGui, __binding__, __binding_version__, __qt_version__, IsPySide, IsPySide2, IsPySide6
 from syncplay.vendor.Qt.QtCore import Qt, QSettings, QSize, QPoint, QUrl, QLine
@@ -494,6 +495,8 @@ class MainWindow(QtWidgets.QMainWindow):
         if self.console:
             self.console.addClient(client)
         self.config = self._syncplayClient.getConfig()
+        self.tellStremioAction.setChecked(self.config["tellStremio"])
+        self.watched = Watched(client)
         self.look.useVideo(self.videoAction.isChecked() and self.isVideoPossible())
         self.videoAction.setEnabled(self.isVideoPossible())
         self.roomsCombobox.setEditText(self._syncplayClient.getRoom())
@@ -1422,6 +1425,12 @@ class MainWindow(QtWidgets.QMainWindow):
         else:
             self.askToOpenLink(link, getMessage("openlink-otherapp"), isFromOutside=True)
 
+    def setTellStremio(self, isOn):
+        self.config["tellStremio"] = isOn
+        if not self.config["noStore"]:
+            from syncplay.ui.ConfigurationGetter import ConfigurationGetter
+            ConfigurationGetter().setConfigOption("tellStremio", isOn)
+
     def isVideoPossible(self):
         return Video.isPossible(self._syncplayClient._playerLauncher, self.config["playerArgs"])
 
@@ -1562,6 +1571,8 @@ class MainWindow(QtWidgets.QMainWindow):
     def destroyWindows(self):
         """Delete all windows while Qt still works. Left to Python at the very end, that sometimes crashed."""
         self.look.timer.stop()
+        if self.watched:
+            self.watched.close()
         self.outsideLinkTimer.stop()
         if openlink.receiver:
             openlink.receiver.close()
@@ -2276,6 +2287,7 @@ class MainWindow(QtWidgets.QMainWindow):
         self.outsideLinkTimer.setInterval(500)
         self.outsideLinkTimer.timeout.connect(self.openOutsideLink)
         self._syncplayClient = None
+        self.watched = None
         self.folderSearchEnabled = True
         self.hideEmptyRooms = False
         self.currentRooms = []
