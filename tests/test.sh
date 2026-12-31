@@ -41,7 +41,7 @@ for h in file list file-unknown file-cut list-unknown paste dead stremio-closed;
 (cd "$H"; HOME=$H XDG_CONFIG_HOME=$H/.config QT_QPA_PLATFORM=offscreen timeout 40 python "$T/late.py" "$S/proto" /usr/bin/mpv $x "$S/late-$h" "$S/media" $h > "$S/late-$h.out" 2>&1; echo "late-$h exit $?" > "$S/late-$h.code") & L="$L $!"; x=$((x+1)); done; wait $L; wait $G || F=1; cat "$S/glow.txt"
 cut -c8- "$S"/late-*.log | grep -E "^(ok|FAIL)"; [ "$(cat "$S"/late-*.log | grep -c "RESULT all right")" = 8 ] || { echo "FAIL joining late"; F=1; }
 for r in 1 2; do for i in 1 2 3 4; do H=$S/home-close$i; mkdir -p "$H/.config"; printf '[client_settings]\nforceguiprompt = False\n[general]\nlanguage = en\ncheckforupdatesautomatically = False\n' > "$H/.config/kinomate.ini"
-(cd "$H"; HOME=$H XDG_CONFIG_HOME=$H/.config QT_QPA_PLATFORM=offscreen timeout 20 python "$T/close.py" "$S/proto" 18978 "$S/media" > "$S/close-$r$i.out" 2>&1; echo "close-$r$i exit $?" > "$S/close-$r$i.code") & done; wait $(jobs -p | grep -vxF "$(echo $P | tr ' ' '\n')"); done; kill $P
+(cd "$H"; HOME=$H XDG_CONFIG_HOME=$H/.config QT_QPA_PLATFORM=offscreen timeout -k 2 20 python "$T/close.py" "$S/proto" 18978 "$S/media" > "$S/close-$r$i.out" 2>&1; echo "close-$r$i exit $?" > "$S/close-$r$i.code") & done; wait $(jobs -p | grep -vxF "$(echo $P | tr ' ' '\n')"); done; kill $P
 [ "$(cat "$S"/{closing,stress,messages-new,window,close-*,late-*}.code | grep -c "exit 0$")" = 20 ] && echo "ok   no crash, 20 times to the very end" || { echo "FAIL a crash or a wrong end:"; grep -hv "exit 0$" "$S"/*.code; F=1; }
 python "$T/check.py" "$S" || F=1
 grep -q 'stuck for 0\.' "$S/hang.txt" && echo "ok   no freeze when mpv dies" || { echo "FAIL freeze when mpv dies"; F=1; }
