@@ -38,6 +38,11 @@ It needs mpv or VLC, from your package manager (the Flatpak versions can't be co
 - **Updates with one click.** When there is a new version, a bar in the window says so. Click Update: SyncBloom downloads it from this page, checks that it is the right file, and opens again. Nothing happens before that click.
 - **Fixed:** the video jumping to 0:00 after the connection was gone for a moment, a freeze of up to two minutes when mpv stops, and a badly written link that made everyone in the room lose the connection again and again.
 
+## Found a bug, or have an idea?
+Please tell us! [Open an issue](https://github.com/RobinMiljoen/SyncBloom-Syncplay/issues/new) for anything: a bug, a feature you miss, or something that could be easier or clearer. Small things are welcome too. You only need a free GitHub account.
+
+For a bug, please write what you did, what happened, your version of SyncBloom, and if you use Windows or Linux, and which video player. Issues are public, so leave out personal things, such as room names, passwords and private links.
+
 ## Ideas for later
 - A Start a party button, where one person chooses what everyone watches (Syncplay's managed rooms can already do this)
 
