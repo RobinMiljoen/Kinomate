@@ -1,7 +1,7 @@
 #!/bin/bash
 # Tests Kinomate next to the original Syncplay it is built on, about 2 minutes:  bash tests/test.sh
 # No window, no sound, a private server on this PC and a pretend friend. Your own settings are not touched.
-# Needs mpv, ffmpeg, git, PySide6 and Twisted.
+# Needs mpv, ffmpeg, git, PySide6 and Twisted, and KDE's kwin_wayland for the invisible screen of the glow test.
 T=$(cd "$(dirname "$0")" && pwd); R=$(dirname "$T"); export S=$(mktemp -d /tmp/kinomate-test-XXXXXX); mkdir "$S/media" "$S/stock" "$S/proto"; export PYTHONDONTWRITEBYTECODE=1
 git -C "$R" archive 993232a | tar -x -C "$S/stock" || exit 1  # Syncplay 1.7.6
 cp -r "$R/syncplay" "$R/syncplayClient.py" "$S/proto/"
@@ -14,12 +14,13 @@ for m in join settings close; do mkdir -p "$S/start-$m/.config"; (cd "$S/start-$
 cat "$S"/start-*/out.txt; grep -qE "FAIL|Timeout|Traceback" "$S"/start-*/out.txt && F=1; [ "$(cat "$S"/start-*/out.txt | grep -c "^ok")" = 9 ] || { echo "FAIL not every start window test ran"; F=1; }
 for n in clip clip2; do ffmpeg -v error -f lavfi -i testsrc=s=320x180:r=24:d=180 -f lavfi -i sine=d=180 -c:v libx264 -preset ultrafast -c:a aac "$S/media/$n.mkv" & done; wait
 python "$T/hang.py" "$S/stock" 2>/dev/null & python "$T/hang.py" "$S/proto" 2>/dev/null > "$S/hang.txt" & H=$!
-P=''; for x in 18973 18974 18975 18976 18977 18978 18980 18981 18982 18983 18984 18985 18986 18987; do python "$S/stock/syncplayServer.py" --port $x --ipv4-only > /dev/null 2>&1 & P="$P $!"; done
+P=''; for x in 18973 18974 18975 18976 18977 18978 18980 18981 18982 18983 18984 18985 18986 18987 18988; do python "$S/stock/syncplayServer.py" --port $x --ipv4-only > /dev/null 2>&1 & P="$P $!"; done
 python "$T/web.py" & P="$P $!"; sleep 1.5; W=$H
 bash "$T/run-one.sh" driver.py "$S/proto" 18973 closing & W="$W $!"; bash "$T/run-one.sh" driver.py "$S/proto" 18974 stress & W="$W $!"
 bash "$T/run-one.sh" msgs.py "$S/stock" 18975 messages-original & W="$W $!"; bash "$T/run-one.sh" msgs.py "$S/proto" 18976 messages-new & W="$W $!"
 bash "$T/run-one.sh" window.py "$S/proto" 18977 window & W="$W $!"
-wait $W; L=''; x=18980
+wait $W; bash "$T/glow.sh" "$S/proto" 18988 || F=1
+L=''; x=18980
 for h in file list file-unknown file-cut list-unknown paste dead stremio-closed; do H=$S/home-late-$h; mkdir -p "$H/.config"; printf '[client_settings]\nforceguiprompt = False\n[general]\nlanguage = en\ncheckforupdatesautomatically = False\n' > "$H/.config/kinomate.ini"
 (cd "$H"; HOME=$H XDG_CONFIG_HOME=$H/.config QT_QPA_PLATFORM=offscreen timeout 40 python "$T/late.py" "$S/proto" /usr/bin/mpv $x "$S/late-$h" "$S/media" $h > "$S/late-$h.out" 2>&1; echo "late-$h exit $?" > "$S/late-$h.code") & L="$L $!"; x=$((x+1)); done; wait $L
 cut -c8- "$S"/late-*.log | grep -E "^(ok|FAIL)"; [ "$(cat "$S"/late-*.log | grep -c "RESULT all right")" = 8 ] || { echo "FAIL joining late"; F=1; }

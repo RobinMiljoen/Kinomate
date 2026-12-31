@@ -6,6 +6,7 @@ import time
 
 from syncplay import constants, utils
 from syncplay.messages import getMessage
+from syncplay.players import glow
 from syncplay.utils import getTitle
 from syncplay.vendor.Qt import QtCore, QtGui, QtWidgets
 from syncplay.vendor.Qt.QtCore import Qt
@@ -48,6 +49,7 @@ QScrollBar::add-line, QScrollBar::sub-line, QScrollBar::add-page, QScrollBar::su
 QMenu {{ background: {bg}; border: 1px solid {line}; padding: 4px 0; }}
 QMenu::item {{ padding: 5px 22px; }}
 QMenu::item:selected {{ background: {main}; color: #FFFFFF; }}
+QMenu::item:disabled {{ color: {dim}; }}
 QMenu::separator {{ height: 1px; background: {line}; margin: 4px 0; }}
 """
 
@@ -204,6 +206,7 @@ class RoomLook(object):
         for action in (window.playAction, window.pauseAction, window.seekAction, window.unseekAction):
             menu.addAction(action)
         menu.addSeparator()
+        self.makeGlowMenu(menu)
         more = menu.addMenu(getMessage("more-menu-label"))
         for action in (window.playbackAction, window.autoplayAction, window.hideEmptyRoomsAction, window.editroomsAction, None,
                        window.openAction, window.setTrustedDomainsAction, window.setoffsetAction, None,
@@ -220,6 +223,28 @@ class RoomLook(object):
         if window.editMenu is None:  # Only macOS has a real menu bar, at the top of the screen
             window.menuBar.hide()
         return menu
+
+    def makeGlowMenu(self, menu):
+        self.glowMenu = menu.addMenu(getMessage("glow-menu-label"))
+        self.glowChoices = []
+        for nits in (0,) + constants.GLOW_STRENGTHS:
+            name = "glow-standard-label" if nits == constants.GLOW_STANDARD else "glow-nits-label" if nits else "glow-off-label"
+            action = self.glowMenu.addAction(getMessage(name).format(nits))
+            action.setCheckable(True)
+            action.triggered.connect(lambda checked, nits=nits: glow.setGlow(self.window._syncplayClient, nits))
+            self.glowChoices.append((nits, action))
+        self.glowMenu.addSeparator()
+        self.glowMenu.addAction(getMessage("glow-hdr-note")).setEnabled(False)
+        menu.aboutToShow.connect(self.updateGlow)
+
+    def updateGlow(self):
+        """Looked up every time the menu opens, so Ctrl+G in the player shows here too."""
+        client = self.window._syncplayClient
+        supported = bool(client) and getattr(client._playerLauncher, "glowSupported", False)
+        self.glowMenu.menuAction().setEnabled(supported)
+        current = glow.getGlow(client) if supported else 0
+        for nits, action in self.glowChoices:
+            action.setChecked(nits == current)
 
     def makeNote(self, content, buttons):
         note = QtWidgets.QFrame()

@@ -121,6 +121,7 @@ class SyncplayClient(object):
         self._playerStarting = False
         self._playerWasClosed = False
         self._lastClosedPlayer = None
+        self.glowBeforeOff = 0  # Switched off since the start: how bright it was
         self._catchingUpSince = None
         self._lastCatchUp = None
         self._catchUpMatches = 0

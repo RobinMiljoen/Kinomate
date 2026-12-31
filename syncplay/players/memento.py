@@ -1,3 +1,4 @@
+# Changed for Kinomate in 2026, see NOTICE.md. The changes are GPL-3.0, the original is Apache-2.0
 import os
 
 from syncplay import constants
@@ -7,6 +8,7 @@ from syncplay.utils import findResourcePath, playerPathExists
 
 
 class MementoPlayer(MpvPlayer):
+    glowSupported = False
     @staticmethod
     def run(client, playerPath, filePath, args):
         return MementoPlayer(

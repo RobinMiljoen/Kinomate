@@ -23,6 +23,7 @@ It needs mpv or VLC, from your package manager (the Flatpak versions can't be co
 
 ## What is different
 - **It starts with the video player you already use,** if it is one it can control: mpv, VLC, MPC-HC, MPC-BE or mpv.net. Otherwise it uses mpv. Choose another one in Settings.
+- **Glow for normal video** (mpv, in the menu): the bright parts really light up on an HDR screen with HDR switched on. Off at first, Ctrl+G in the player switches it too. Real HDR video is left alone.
 - **A normal title in mpv** instead of a piece of a long link.
 - **A calmer window.** At the start you only type a name and a room, the server is filled in (`syncplay.pl:8997`). Friends on the normal Syncplay need that same address, also the number. After that: a field for a link, the chat, and who is ready. Everything else from Syncplay is in the menu, and technical messages are in a separate log.
 - **A new video starts at 0:00,** paused, for everyone. If a friend already has it open, you join at their place.

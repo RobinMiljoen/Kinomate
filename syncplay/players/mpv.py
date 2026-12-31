@@ -11,6 +11,7 @@ import threading
 import ast
 
 from syncplay import constants
+from syncplay.players import glow
 from syncplay.messages import getMessage
 from syncplay.players.basePlayer import BasePlayer
 from syncplay.utils import getRuntimeDir, isURL, findResourcePath
@@ -30,6 +31,7 @@ class MpvPlayer(BasePlayer):
     alertOSDSupported = True
     chatOSDSupported = True
     speedSupported = True
+    glowSupported = True
     customOpenDialog = False
 
     @staticmethod
@@ -441,12 +443,27 @@ class MpvPlayer(BasePlayer):
         options_string = ", ".join(options)
         self._listener.sendLine(["script-message-to", "syncplayintf", "set_syncplayintf_options",  options_string])
         self._setOSDPosition()
+        if self.glowSupported:
+            self.sendGlow()
         socketPath = self._listener.mpv_arguments.get("input-ipc-server")
         if socketPath is not None:
             self._setProperty("input-ipc-server", socketPath)
 
+    def sendGlow(self):
+        nits = glow.getGlow(self._client)
+        if self._client._config["glow"] == "" and nits:
+            glow.rememberGlow(self._client, nits)  # The older way was found: from now on it is our own setting
+        if not nits and not self._client.glowBeforeOff:
+            return  # Not used: mpv stays exactly as without it
+        self._listener.sendLine(["change-list", "script-opts", "append", "kinomate-glow={}".format(nits)])
+        if not self._glowLoaded:
+            self._glowLoaded = True
+            self._listener.sendLine(["load-script", findResourcePath("glow.lua")])
+
     def _handleUnknownLine(self, line):
         self.mpvErrorCheck(line)
+        if line.strip() == "<kinomate-glow-toggle>":  # Exactly this, so a chat message can't do it
+            self.reactor.callFromThread(glow.toggleGlow, self._client)
         if "<chat>" in line:
             line = line.replace(constants.MPV_INPUT_BACKSLASH_SUBSTITUTE_CHARACTER, "\\")
             self._listener.sendChat(line[6:-7])
@@ -553,6 +570,7 @@ class MpvPlayer(BasePlayer):
         self.lastLoadedTime = None
         self.fileLoaded = False
         self.delayedFilePath = None
+        self._glowLoaded = False
 
     def _create_listener(self, playerPath, filePath, args):
         try:
@@ -594,6 +612,8 @@ class MpvPlayer(BasePlayer):
         def __init__(self, playerController, playerIPCHandler, playerPath, filePath, args):
             self.playerIPCHandler = playerIPCHandler
             self.playerPath = playerPath
+            if playerController.glowSupported:
+                args = [argument for argument in args or [] if not glow.isOldGlow(argument)]  # Ours takes its place
             self.mpv_arguments = playerController.getStartupArgs(args)
             self.mpv_running = True
             self.sendQueue = []

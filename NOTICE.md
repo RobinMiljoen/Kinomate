@@ -25,7 +25,7 @@ Every changed Python file says so at the top. The exact changes: `git diff 99323
 - `players/mpv.py`: play or a jump right after opening a link no longer pulls everyone back to 0:00
 - `players/mpv.py`: also, a folder called mpv is no longer taken for the player, and finding mpv on Windows
 - `players/playerFactory.py`: starts with the player someone already uses
-- `players/mpv.py`, `utils.py`, `constants.py`: a normal title in mpv
+- `players/mpv.py`, `utils.py`, `ui/ConfigurationGetter.py`, `constants.py`, `client.py`: the glow for normal video, and a normal title in mpv (`players/basePlayer.py`, `players/mpvnet.py`, `players/iina.py`, `players/memento.py`: no glow there)
 - `players/mplayer.py`: no longer takes Windows Media Player for MPlayer
 - `ep_client.py`, `utils.py`: the Linux download starts players with the computer's own libraries
 - `utils.py`: finds the mpv from our installer, and writes errors to a file when there is no console
@@ -33,7 +33,7 @@ Every changed Python file says so at the top. The exact changes: `git diff 99323
 - Syncplay's logo is replaced by ours in every image of the app: `icon.ico`, `icon.icns`, `syncplay.png`, `syncplayAbout*.png`, `iina-bkg.png` and `hicolor/`. The file names stayed
 - `README.md` is new, `LICENSE` moved to `LICENSES/Apache-2.0.txt`, `.github/workflows/build.yml` only runs by hand
 
-New and ours, GPL-3.0: `syncplay/ui/look.py` (the look of the windows), `syncplay/players/defaultPlayer.py`, `packaging/`, `syncplay/resources/look-arrow.png`, `scripts/`, `tests/`, `mpv/`, `icon/`.
+New and ours, GPL-3.0: `syncplay/ui/look.py` (the look of the windows), `syncplay/players/defaultPlayer.py`, `packaging/`, `syncplay/resources/look-arrow.png`, `syncplay/players/glow.py`, `syncplay/resources/glow.lua`, `syncplay/resources/anime-glow.glsl` (the glow shader, our own, from [StremGlow](https://github.com/RobinMiljoen/StremGlow)), `scripts/`, `tests/`, `mpv/`, `icon/`.
 
 ## Used, but not in this repository
 | Project | Licence |
