@@ -1379,6 +1379,8 @@ class MainWindow(QtWidgets.QMainWindow):
         self.linkOpenButton.setVisible(site is not None)
         self.linkAlwaysButton.setVisible(site is not None and (not isFromOutside or self._syncplayClient.canAllowFromOutside(site)))
         if site:
+            if self._syncplayClient.isStremioLink(link):
+                site = "Stremio"  # Clearer than 127.0.0.1
             self.linkLabel.setText(getMessage("openlink-question-label").format(username, site))
         else:
             self.linkLabel.setText(getMessage("openlink-unreadable-label").format(username))

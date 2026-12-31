@@ -730,13 +730,16 @@ class SyncplayClient(object):
             return False  # The player would go to another page of that server
         return address.netloc == constants.STREMIO_LOCAL_SERVER and re.match(r"^/[0-9a-fA-F]{40}/\d+(/|$)", address.path) is not None
 
+    def isStremioLink(self, link):
+        return self.isLink(link) and self._isStremioVideo(urlparse(link))
+
     def mayPlayFromOutside(self, link):
-        """Links from other apps, and so from any website: only real Stremio videos, and sites that the user allowed."""
+        """Links from other apps, and so from any website: only sites that the user allowed.
+
+        Stremio asks too: a website could choose a torrent, and everyone in that torrent sees your internet address."""
         if not self.isLink(link):
             return False
-        address, site = urlparse(link), self.getSiteOfLink(link)
-        if self._isStremioVideo(address) and re.fullmatch(r"/[0-9a-fA-F]{40}/[0-9]+/?", address.path):
-            return True
+        site = self.getSiteOfLink(link)
         return self.canAllowFromOutside(site) and site in (self._config["trustedDomains"] or [])
 
     def canAllowFromOutside(self, site):

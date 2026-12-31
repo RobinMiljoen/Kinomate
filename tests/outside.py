@@ -41,8 +41,11 @@ def name(): return ((c.userlist.currentUser.file or {}).get('path') or '')
 def kids(): return [l for l in subprocess.run(['ps','-o','stat=,comm=','--ppid',str(os.getpid())],capture_output=True,text=True).stdout.splitlines() if l.split()[1]=='mpv' and l[0]!='Z']
 started=[]
 def second(*arguments): started.append(subprocess.Popen([sys.executable,src+'/syncplayClient.py',*arguments],stdout=open(out+'.second','a'),stderr=subprocess.STDOUT))
+def asks(what,before): ok(what,name()==before and gui.linkFrame.isVisible() and not gui.linkAlwaysButton.isVisible() and 'Another app' in gui.linkLabel.text() and 'Stremio' in gui.linkLabel.text())
+def a1(): asks('a Stremio link asks first, a website could have sent it',''); gui.grab().save(out+'-asks-stremio.png'); gui.linkOpenButton.click()
 def b1(): L(name()); ok('its video plays after joining the room, at 0:00',name()==S+'0'+LONG and c.getPlayerPosition()<1); second(address(S+'1'+LONG))
-def b2(): L(name(),started[-1].poll()); ok('SyncBloom is open: the video plays there, without a question',name()==S+'1'+LONG and not gui.linkFrame.isVisible()); ok('and the second one stops by itself, one mpv',started[-1].poll()==0 and len(kids())==1); second(address(O+'2'),'--player-path','/tmp/evil')
+def a2(): asks('SyncBloom is open: it asks there',S+'0'+LONG); gui.linkOpenButton.click()
+def b2(): L(name(),started[-1].poll()); ok('and Play plays it there',name()==S+'1'+LONG and not gui.linkFrame.isVisible()); ok('and the second one stops by itself, one mpv',started[-1].poll()==0 and len(kids())==1); second(address(O+'2'),'--player-path','/tmp/evil')
 def b3(): ok('another site asks first',name()==S+'1'+LONG and gui.linkFrame.isVisible() and not gui.linkAlwaysButton.isVisible() and 'Another app' in gui.linkLabel.text() and 'localhost' in gui.linkLabel.text()); gui.grab().save(out+'-asks.png'); gui.linkIgnoreButton.click(); second(address('https://www.youtube.com/watch?v=x'))
 def b4(): ok('YouTube asks too, every time',name()==S+'1'+LONG and gui.linkFrame.isVisible() and not gui.linkAlwaysButton.isVisible()); second(address('http://127.0.0.1:21470/settings'))
 def b5(): ok('something else on this PC is not a Stremio video',name()==S+'1'+LONG and gui.linkFrame.isVisible() and '127.0.0.1' in gui.linkLabel.text()); gui.linkIgnoreButton.click(); second(address('file:///etc/passwd'))
@@ -56,11 +59,12 @@ def b9():
     ok('after that, links of that site need no question',c.mayPlayFromOutside('https://films.example/2') and not c.mayPlayFromOutside('https://x.films.example/2'))
     for site in ('www.youtube.com','m.youtube.com','youtu.be','localhost','127.0.0.1','a.localhost','10.1','2130706433','0x7f.1','127.0.0x1'):
         gui.addTrustedDomain(site); ok(site+' keeps asking',not c.mayPlayFromOutside('http://'+site+'/x'))
-    ok('no way around the question with a changed Stremio link',c.mayPlayFromOutside(base) and not any(c.mayPlayFromOutside(x) for x in (base+'/../../removeAll',base+'/%2e%2e/%2E%2e/removeAll',base+'/..%2f..%2fremoveAll',base+'/x',base+'/..\\..\\x',base+'%2f..',S.replace('127.0.0.1','a@127.0.0.1')+'0',S.replace(':21470',':80')+'0')))
+    ok('no way around the question with a changed Stremio link',not any(c.mayPlayFromOutside(x) for x in (base,base+LONG,base+'/../../removeAll',base+'/%2e%2e/%2E%2e/removeAll',base+'/..%2f..%2fremoveAll',base+'/x',base+'/..\\..\\x',base+'%2f..',S.replace('127.0.0.1','a@127.0.0.1')+'0',S.replace(':21470',':80')+'0')))
     global junk; junk=[]
     for text in (b'\n',b'[]\n',b'{"link":1,"token":""}\n',b'\xff\xfe\n',b'x'*400000,b'no end'):
         s=QtNetwork.QLocalSocket(); s.connectToServer(openlink.receiver._place); s.waitForConnected(500); s.write(text); s.flush(); junk.append(s)
 def b10(): ok('rubbish changes nothing',name()==O+'4'); second(address(S+'5')); second(address(S+'5'))
+def a11(): asks('the same link twice at once: one question',O+'4'); gui.linkOpenButton.click()
 def b11(): ok('the same link twice at once: one video, one mpv',name()==S+'5' and len(kids())==1 and [p.poll() for p in started]==[0]*len(started))
 def deaf():
     place=openlink.receiver._place+'-deaf'; server=QtNetwork.QLocalServer(); server.listen(place); openlink.ANSWER_TIME=300
@@ -72,10 +76,10 @@ def two():
     ok('a second SyncBloom leaves the links to the first',a.listen() and not b.listen()); a.close(); QtCore.QTimer.singleShot(400,lambda:(ok('and takes over when that one closes',b._server.isListening()),b.close()))
     w=openlink.LinkReceiver(place+'x'); w.receive('http://a.example/1'); w.receive(''); got=[]; w.setHandler(got.append); ok('a wrong link does not replace a good one that waits',got==['http://a.example/1'])
 def end(): L('RESULT','FAIL' if bad else 'all right'); gui.close()
-for when,step in ((6,b1),(11,b2),(14,b3),(17,b4),(20,b5),(23,b6),(26,b7),(29,b8),(33,b9),(35,b10),(40,b11),(41,deaf),(43,two),(44,end)):
+for when,step in ((6,a1),(9,b1),(14,a2),(17,b2),(20,b3),(23,b4),(26,b5),(29,b6),(32,b7),(35,b8),(39,b9),(41,b10),(45,a11),(48,b11),(49,deaf),(51,two),(52,end)):
     def run1(step=step):
         try: step()
         except BaseException:
             import traceback; bad.append('error'); L('FAIL',step.__name__,traceback.format_exc())
     reactor.callLater(when,run1)
-reactor.callLater(52,lambda:os._exit(3)); c.start(cfg['host'],cfg['port']); gui.destroyWindows(); sys.exit(bool(bad))
+reactor.callLater(60,lambda:os._exit(3)); c.start(cfg['host'],cfg['port']); gui.destroyWindows(); sys.exit(bool(bad))

@@ -306,9 +306,13 @@ try:
     os.environ["APPDATA"] = OUT + "\\appdata"  # The second one must have the same settings as this one
     os.startfile("syncbloom://play?link=" + urllib.parse.quote(LINK + "0", safe=""))
     os.environ["APPDATA"] = real
-    ok("a link from another app opens for everyone", until(lambda: re.search(r'"You": \{[^\n]*"file": \{"name": "http://127[^\n]*4567/0"', friendLog()[before:]), 25))
-    ok("in the window that was open", until(lambda: len(running("SyncBloom.exe")) == 1, 10) and syncbloom.poll() is None, str(running("SyncBloom.exe")))
     ok("which is not minimized any more", until(lambda: not win32gui.IsIconic(ours[0]), 5))
+    asks = element(app, "Button", "Play", 25)
+    ok("a link from another app asks first", bool(asks) and "Another app wants to play a video from Stremio" in texts(app))
+    if asks:
+        asks.invoke()
+    ok("and Play opens it for everyone", until(lambda: re.search(r'"You": \{[^\n]*"file": \{"name": "http://127[^\n]*4567/0"', friendLog()[before:]), 25))
+    ok("in the window that was open", until(lambda: len(running("SyncBloom.exe")) == 1, 10) and syncbloom.poll() is None, str(running("SyncBloom.exe")))
     picture("5-other-app")
 
     # YouTube: one click gets yt-dlp from its makers, for real. The video itself is not tested, YouTube often refuses computers like this one
