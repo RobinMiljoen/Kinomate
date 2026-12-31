@@ -1,0 +1,63 @@
+# The way a person uses it: a real mouse and keyboard, on an invisible screen. screen.sh <folder> python hands.py <source> <port> <out>
+import sys,os,time
+src,port,out=sys.argv[1:4]; sys.path[:0]=[src,os.path.dirname(os.path.abspath(__file__))]
+sys.argv=['syncplay','-a','127.0.0.1:'+port,'-n','robin','-r','room','--player-path','/usr/bin/mpv','--no-store','--','--ao=null']
+from syncplay import ui,constants; from syncplay.ui import video; from syncplay.ui.ConfigurationGetter import ConfigurationGetter
+ConfigurationGetter._forceGuiPrompt=lambda self:None; constants.STREMIO_LOCAL_SERVER='127.0.0.1:21470'
+cfg=ConfigurationGetter().getConfiguration()
+from syncplay.client import SyncplayClient
+gui=ui.getUi(graphical=True,passedBar=cfg.get('menuBar')); c=SyncplayClient(cfg['playerClass'],gui,cfg); gui.addClient(c)
+from twisted.internet import reactor
+from PySide6 import QtCore,QtWidgets
+from realinput import Hands
+hands=Hands(); bad=[]; hdr=[False]; video.isHdrOn=lambda screen:hdr[0]
+def ok(what,right,note=''):
+    print('ok  ' if right else 'FAIL','hands:',what,note,flush=True)
+    if not right: bad.append(what)
+def P(name): return c._player._listener.mpvpipe.command('get_property',name)
+def place(widget,x=None,y=None):
+    # KDE puts a new window in the middle, and a maximised or full screen one at 0,0. Wayland does not tell a program where it is
+    if QtWidgets.QApplication.platformName()=='xcb': p=widget.mapToGlobal(widget.rect().center() if x is None else QtCore.QPoint(x,y)); return p.x(),p.y()
+    s=gui.screen().size(); w,h=gui.width(),gui.height(); title=0 if gui.isFullScreen() else TITLE
+    p=widget.mapTo(gui,widget.rect().center() if x is None else QtCore.QPoint(x,y)); big=gui.isFullScreen() or gui.isMaximized()
+    return (0 if big else (s.width()-w)//2)+p.x(),(0 if big else (s.height()-h-title)//2)+title+p.y()
+TITLE=28
+def click(widget,x=None,y=None,times=1): hands.click(*place(widget,x,y),times=times)
+def playing(): return P('pause') is False
+LINK='http://127.0.0.1:21470/0123456789abcdef0123456789abcdef01234567/0'
+before=[]
+def join(): click(gui.linkInput)
+def f11(): ok('the link field has the keys after a click',QtWidgets.QApplication.focusWidget() is gui.linkInput); hands.key('f11')
+def f11_(): ok('F11 fills the screen, also without a video',gui.isFullScreen()); hands.key('f11')
+def paste(): ok('and F11 goes back',not gui.isFullScreen()); QtWidgets.QApplication.clipboard().setText(LINK); click(gui.pasteLinkButton)
+def space(): ok('Paste opens the link',c.userlist.currentUser.file is not None and P('path')==LINK); hands.key('space')
+def f(): ok('the space bar plays, without a click on the video',playing()); hands.key('f')
+def f_(): ok('F fills the screen',gui.isFullScreen()); hands.key('esc')
+def ready(): ok('Escape goes back',not gui.isFullScreen()); before.append(gui.readyPushButton.isChecked()); click(gui.readyPushButton)
+def pause(): ok("a click on I'm ready",gui.readyPushButton.isChecked()!=before[0]); before.append(playing()); hands.key('space')
+def chat(): ok('and the space bar is still for the video',playing()!=before[1] and gui.readyPushButton.isChecked()!=before[0]); before.append(playing()); click(gui.chatInput)
+def type_():
+    for k in ('f','space','m','enter'): hands.key(k)
+def said(): ok('typing goes to the chat, not to the video','f m' in gui.chatBox.toPlainText() and not gui.isFullScreen() and playing()==before[2]); gui.showMaximized(); c._player.setPaused(True)
+def wiggle():  # A quarter of an hour in one go: Qt makes one move of many quick ones, so these go straight to the video
+    for i in range(3000): gui.look.video.picture.send('mouse',300+i%200,200+i%90)
+def dead(): click(gui.look.video,300,200)
+def dead_(): at=P('mouse-pos'); ok('after 3000 moves of the mouse a click and the keys still arrive, in the right place',(at['x'],at['y'])==(300,200),at); hands.key('space')
+def double(): ok('and the space bar',playing()); click(gui.look.video,400,300,times=2)
+def double_(): ok('a double click fills the screen',gui.isFullScreen()); hands.key('esc')
+def other(): ok('and it is as large as before that',gui.isMaximized() and not gui.isFullScreen()); hdr[0]=True; window=gui.look.video.picture; window.checkHdr()
+def other_(): click(gui.look.video,250,350)
+def other__(): at=P('mouse-pos'); ok('on another screen, with HDR, the mouse still works',(at['x'],at['y'])==(250,350),at); hands.key('space')
+def button(): ok('and the keys',not playing()); w=gui.look.video.picture; hands.move(*place(gui.look.video,w.width()//2,w.height()-60))
+def button_(): w=gui.look.video.picture; x,y=place(gui.look.video,w.width()-BUTTON[0],w.height()-BUTTON[1]); hands.move(x-4,y); hands.click(x,y)
+BUTTON=(30,20)  # The full screen button of mpv's own bar
+def end(): ok("mpv's own full screen button",gui.isFullScreen()); gui.close()
+steps=[(3,join),(3.5,f11),(4.5,f11_),(5.5,paste),(9,space),(10.5,f),(11.5,f_),(12.5,ready),(13,pause),(13.7,chat),(14.2,type_),(15,said),(16,wiggle),(17.5,dead),(18.2,dead_),(19,double),(20,double_),(21,other),(22,other_),(22.6,other__),(23.3,button),(23.8,button_),(25,end)]
+for when,step in steps:
+    def run(step=step):
+        try: step()
+        except BaseException:
+            import traceback; bad.append('error'); print('FAIL hands:',step.__name__,traceback.format_exc(),flush=True)
+    reactor.callLater(when,run)
+def picture(): import subprocess; subprocess.Popen(['spectacle','-b','-n','-f','-o',out+'.png'],stderr=subprocess.DEVNULL)
+reactor.callLater(23.7,picture); reactor.callLater(35,lambda:os._exit(3)); c.start(cfg['host'],cfg['port']); gui.destroyWindows(); print('RESULT','FAIL' if bad else 'all right',flush=True)

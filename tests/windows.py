@@ -280,6 +280,18 @@ try:
     time.sleep(4)
     position = mpv("time-pos")
     ok("a new video starts at 0:00, paused", position is not None and position < 1 and mpv("pause") is True, str(position))
+    # Without a click on the video first: Paste must have given the keys to the video
+    size = lambda: (lambda box: (box[2] - box[0], box[3] - box[1]))(win32gui.GetWindowRect(ours[0]))
+    small = size()
+    for key in ("f", "{F11}"):
+        keyboard.send_keys(key)
+        ok(key + " fills the screen after Paste", until(lambda: size() == ImageGrab.grab().size, 6), "%s of %s" % (size(), ImageGrab.grab().size))
+        keyboard.send_keys("{ESC}")
+        ok("and Escape goes back", until(lambda: size() == small, 6), "%s, was %s" % (size(), small))
+    keyboard.send_keys("{SPACE}")
+    ok("the space bar plays after Paste", until(lambda: mpv("pause") is False, 6))
+    keyboard.send_keys("{SPACE}")
+    ok("and pauses", until(lambda: mpv("pause") is True, 6))
     friend("say hello from Sam")
     time.sleep(1)
     everything = texts(app)

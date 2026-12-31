@@ -185,6 +185,11 @@ class RoomLook(QtCore.QObject):
         layout.addLayout(body, 1)
         window.setMinimumSize(560, 380)
 
+        # After a click on one of these, the keys stay with the video: the space bar plays, and doesn't press the button again
+        for button in (window.pasteLinkButton, window.openVideoButton, window.menuButton, window.readyPushButton, window.openPlayerButton,
+                       window.linkOpenButton, window.linkAlwaysButton, window.linkIgnoreButton):
+            button.setFocusPolicy(Qt.TabFocus)
+
         self.timer = QtCore.QTimer(window)
         self.timer.timeout.connect(self.updateNow)
         self.timer.start(500)
@@ -370,7 +375,8 @@ class RoomLook(QtCore.QObject):
         window = self.window
         if isOn == self.hasVideo:
             return
-        self.sizes[self.hasVideo] = window.size()
+        if not window.isMaximized():
+            self.sizes[self.hasVideo] = window.size()
         self.hasVideo = isOn
         chat = (self.now, window.chatBox, window.playbackFrame, window.chatFrame)
         if isOn:
@@ -391,7 +397,7 @@ class RoomLook(QtCore.QObject):
         self.middle.setVisible(not isOn)
         self.video.setVisible(isOn)
         self.fitPeople()
-        if self.sizes.get(isOn):
+        if self.sizes.get(isOn) and not window.isMaximized():
             screen = window.screen().availableGeometry()
             window.resize(self.sizes[isOn].boundedTo(screen.size() - QtCore.QSize(16, 48)))  # The edge and the title bar
             place = window.pos()
@@ -408,22 +414,21 @@ class RoomLook(QtCore.QObject):
         self.video.isFullScreen = isOn
         self.top.setVisible(not isOn)
         self.side.setVisible(not isOn and self.sideAction.isChecked())
+        # Only this one thing changes, so a window that was maximised still is after it
+        state = self.window.windowState()
+        self.window.setWindowState(state | Qt.WindowFullScreen if isOn else state & ~Qt.WindowFullScreen)
         if isOn:
-            self.wasMaximized = self.window.isMaximized()
-            self.window.showFullScreen()
             self.video.takeKeys()
-        elif self.wasMaximized:
-            self.window.showMaximized()
-        else:
-            self.window.showNormal()
         self.video.picture.unsetCursor()
 
     def eventFilter(self, window, event):
         """Someone can also leave full screen with a key of the desktop."""
         if event.type() == QtCore.QEvent.WindowStateChange and self.video.isFullScreen and not window.isFullScreen():
             self.video.picture.send("set", "fullscreen", "no")
-        if event.type() in (QtCore.QEvent.KeyPress, QtCore.QEvent.KeyRelease) and self.video.isFullScreen:
-            return QtCore.QCoreApplication.sendEvent(self.video.picture, event)  # Windows gives them to the frame after the change
+        # A key only gets here if nothing in the window wanted it. The system does not always give keys to the video itself
+        if event.type() in (QtCore.QEvent.KeyPress, QtCore.QEvent.KeyRelease) and self.video.picture.player \
+                and (event.key() == Qt.Key_F11 or not isinstance(QtWidgets.QApplication.focusWidget(), QtWidgets.QLineEdit)):
+            return QtCore.QCoreApplication.sendEvent(self.video.picture, event)
         return False
 
     def makeLogWindow(self):

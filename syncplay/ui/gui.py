@@ -1450,6 +1450,8 @@ class MainWindow(QtWidgets.QMainWindow):
             client.playlist.changeToPlaylistIndex(client.playlist._playlist.index(link), resetPosition=True)
         else:
             client.openNewVideo(link)
+        if self.look.hasVideo:
+            self.look.video.takeKeys()
         return True
 
     @needsClient
@@ -2152,7 +2154,8 @@ class MainWindow(QtWidgets.QMainWindow):
     def saveSettings(self):
         settings = QSettings("Kinomate", "MainWindow")
         settings.beginGroup("MainWindow")
-        if not self.isFullScreen():
+        settings.setValue("maximized", self.isMaximized())
+        if not self.isFullScreen() and not self.isMaximized():
             settings.setValue("videoSize" if self.look.hasVideo else "size", self.size())
         settings.setValue("videoInWindow", self.videoAction.isChecked())
         settings.setValue("pos", self.pos())
@@ -2172,6 +2175,8 @@ class MainWindow(QtWidgets.QMainWindow):
         settings = QSettings("Kinomate", "MainWindow")
         settings.beginGroup("MainWindow")
         self.look.sizes = {False: settings.value("size", QSize(700, 500)), True: settings.value("videoSize", QSize(1180, 640))}
+        if settings.value("maximized", "false") == "true":
+            self.setWindowState(Qt.WindowMaximized)
         self.videoAction.setChecked(settings.value("videoInWindow", "true") == "true")
         self.resize(self.look.sizes[False])
         movePos = settings.value("pos", QPoint(200, 200))

@@ -93,7 +93,7 @@ def _loadLibrary():
     for name, answer, arguments in (
             ("mpv_create", pointer, []), ("mpv_initialize", ctypes.c_int, [pointer]), ("mpv_terminate_destroy", None, [pointer]),
             ("mpv_set_option_string", ctypes.c_int, [pointer, text, text]), ("mpv_set_property_string", ctypes.c_int, [pointer, text, text]),
-            ("mpv_command_async", ctypes.c_int, [pointer, ctypes.c_uint64, ctypes.POINTER(text)]), ("mpv_error_string", text, [ctypes.c_int]),
+            ("mpv_wait_event", ctypes.POINTER(ctypes.c_int), [pointer, ctypes.c_double]), ("mpv_command_async", ctypes.c_int, [pointer, ctypes.c_uint64, ctypes.POINTER(text)]), ("mpv_error_string", text, [ctypes.c_int]),
             ("mpv_render_context_create", ctypes.c_int, [ctypes.POINTER(pointer), pointer, ctypes.POINTER(_Param)]),
             ("mpv_render_context_render", ctypes.c_int, [pointer, ctypes.POINTER(_Param)]), ("mpv_render_context_update", ctypes.c_uint64, [pointer]),
             ("mpv_render_context_set_update_callback", None, [pointer, _UPDATE, pointer]), ("mpv_render_context_free", None, [pointer])):
@@ -154,8 +154,15 @@ class LibraryPlayer(object):
             self._check(self.library.mpv_set_property_string(self.handle, name.encode(), value.encode()), name)
 
     def command(self, *words):
-        if self.handle:
-            self.library.mpv_command_async(self.handle, 0, (ctypes.c_char_p * (len(words) + 1))(*[str(word).encode() for word in words], None))
+        if not self.handle:
+            return
+        # mpv keeps an answer to every command until someone takes it, and with about 1000 of them it takes no more
+        # commands. Every move of the mouse is one. The first number of an event is its kind, 0 is that there is none.
+        while self.library.mpv_wait_event(self.handle, 0)[0]:
+            pass
+        answer = self.library.mpv_command_async(self.handle, 0, (ctypes.c_char_p * (len(words) + 1))(*[str(word).encode() for word in words], None))
+        if answer < 0:
+            print("mpv did not take {}: {}".format(words[0], self.library.mpv_error_string(answer).decode()))
 
     def draw(self):
         if not self.renderer or not self.window.isExposed() or not self.context.makeCurrent(self.window):
@@ -324,6 +331,9 @@ class VideoWindow(QtGui.QWindow):
             self.send("keypress", "WHEEL_LEFT" if turn.x() > 0 else "WHEEL_RIGHT")
 
     def keyPressEvent(self, event):
+        if event.key() == Qt.Key_F11:
+            self.owner.switchFullScreen()
+            return
         name = getKeyName(event)
         if name and not event.isAutoRepeat():  # mpv repeats by itself
             self.send("keydown", name)
@@ -406,7 +416,10 @@ class Video(QtWidgets.QStackedWidget):
     def isTyping(self):
         """Someone who is writing something must not lose the keys to the video."""
         field = QtWidgets.QApplication.focusWidget()
-        return isinstance(field, QtWidgets.QLineEdit) and bool(field.text())
+        return isinstance(field, (QtWidgets.QLineEdit, QtWidgets.QAbstractSpinBox)) and bool(field.text())
+
+    def switchFullScreen(self):
+        self.picture.send("cycle", "fullscreen")
 
     def takeKeys(self):
         self.box.setFocus()
