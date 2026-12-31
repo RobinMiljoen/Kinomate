@@ -17,7 +17,10 @@ Exec=/usr/bin/python3 "$PWD/syncplayClient.py" %u
 Icon=kinomate
 Categories=AudioVideo;Video;
 Keywords=syncplay;watch;together;video;sync;
+MimeType=x-scheme-handler/kinomate;
 D
+rm -f "$data/applications/kinomate-link.desktop"  # From the AppImage, or there are two apps for the same links
+update-desktop-database "$data/applications" || echo "Warning: 'Open in Kinomate' in other apps may not work. It needs update-desktop-database, from the package desktop-file-utils."
 if [ ! -e "$config/kinomate.ini" ] && [ -e "$config/syncplay.ini" ]; then
     cp -p "$config/syncplay.ini" "$config/kinomate.ini"
     sed -i 's/^checkforupdatesautomatically *=.*/checkforupdatesautomatically = False/' "$config/kinomate.ini"

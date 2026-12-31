@@ -25,7 +25,7 @@ VarFileInfo([VarStruct('Translation', [1033, 1200])])])""".format(numbers, kinom
 arguments = ["syncplayClient.py", "--name", "Kinomate", "--windowed", "--noconfirm", "--clean",
              "--add-data", "syncplay/resources{}resources".format(os.pathsep), "--exclude-module", "tkinter"]
 # Syncplay finds these while running, so PyInstaller can't see that they are needed
-modules = ["PySide6.QtCore", "PySide6.QtGui", "PySide6.QtWidgets", "service_identity"]
+modules = ["PySide6.QtCore", "PySide6.QtGui", "PySide6.QtWidgets", "PySide6.QtNetwork", "service_identity"]
 if WINDOWS:
     arguments += ["--icon", "syncplay/resources/icon.ico", "--version-file", "build/version.txt"]
     modules += ["win32event", "win32api", "win32con", "win32gui"]

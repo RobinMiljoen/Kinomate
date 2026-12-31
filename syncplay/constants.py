@@ -371,6 +371,7 @@ PLAYER_CATCH_UP_LOAD_TIME = 1.5  # Seconds after loading before the position fro
 PLAYER_CATCH_UP_MAX_TIME = 30.0  # Seconds a player that was opened again gets to load the video and join the room
 STREMIO_LOCAL_SERVER = "127.0.0.1:11470"  # Address in a copied Stremio stream link, the same on every PC
 STREMIO_CHECK_INTERVAL = 2  # Seconds
+LINK_SCHEME = "kinomate"  # kinomate://play?link=... Also in scripts/install.sh, packaging/installer.iss and StremGlow
 TRUSTABLE_WEB_PROTOCOLS = ["http", "https"]
 
 PRIVATE_FILE_FIELDS = ["path"]

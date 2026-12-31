@@ -18,7 +18,7 @@ for m in join settings close; do mkdir -p "$S/start-$m/.config"; (cd "$S/start-$
 cat "$S"/start-*/out.txt; grep -qE "FAIL|Timeout|Traceback" "$S"/start-*/out.txt && F=1; [ "$(cat "$S"/start-*/out.txt | grep -c "^ok")" = 9 ] || { echo "FAIL not every start window test ran"; F=1; }
 for n in clip clip2; do ffmpeg -v error -f lavfi -i testsrc=s=320x180:r=24:d=180 -f lavfi -i sine=d=180 -c:v libx264 -preset ultrafast -c:a aac "$S/media/$n.mkv" & done; wait
 python "$T/hang.py" "$S/stock" 2>/dev/null & python "$T/hang.py" "$S/proto" 2>/dev/null > "$S/hang.txt" & H=$!
-P=''; for x in 18973 18974 18975 18976 18977 18978 18980 18981 18982 18983 18984 18985 18986 18987 18988; do python "$S/stock/syncplayServer.py" --port $x --ipv4-only > /dev/null 2>&1 & P="$P $!"; done
+P=''; for x in 18973 18974 18975 18976 18977 18978 18980 18981 18982 18983 18984 18985 18986 18987 18988 18989; do python "$S/stock/syncplayServer.py" --port $x --ipv4-only > /dev/null 2>&1 & P="$P $!"; done
 python "$T/web.py" & P="$P $!"; sleep 1.5; W=$H
 bash "$T/run-one.sh" driver.py "$S/proto" 18973 closing & W="$W $!"; bash "$T/run-one.sh" driver.py "$S/proto" 18974 stress & W="$W $!"
 bash "$T/run-one.sh" msgs.py "$S/stock" 18975 messages-original & W="$W $!"; bash "$T/run-one.sh" msgs.py "$S/proto" 18976 messages-new & W="$W $!"
@@ -36,9 +36,12 @@ python "$S/stock/syncplayServer.py" --port $x --ipv4-only > /dev/null 2>&1 & P="
 for h in wayland x11; do sed "s/hands:/hands, $h:/" "$S/hands-$h/out" | grep -E "^(ok|FAIL)|Traceback"; grep -q "RESULT all right" "$S/hands-$h/out" && [ "$(cat "$S/hands-$h/code")" = 0 ] && [ "$(grep -c "^ok" "$S/hands-$h/out")" = 28 ] && ! grep -qE "Traceback|Unhandled|mpv did not" "$S/hands-$h/out" || { echo "FAIL hands, $h: see $S/hands-$h/out"; F=1; }; done
 else echo "NOT TESTED: the video inside the window, that needs kwin_wayland and spectacle"; fi
 wait $R2 || F=1; cat "$S/reconnect.txt"
+H=$S/home-outside; mkdir -p "$H/.config"; printf '[general]\nlanguage = en\ncheckforupdatesautomatically = False\n' > "$H/.config/kinomate.ini"
+(cd "$H"; HOME=$H XDG_CONFIG_HOME=$H/.config QT_QPA_PLATFORM=offscreen timeout 70 python "$T/outside.py" "$S/proto" /usr/bin/mpv 18989 "$S/outside" "$S/media" > "$S/outside.out" 2>&1; echo "outside exit $?" > "$S/outside.code") & OUT=$!
 L=''; x=18980
 for h in file list file-unknown file-cut list-unknown paste dead stremio-closed; do H=$S/home-late-$h; mkdir -p "$H/.config"; printf '[client_settings]\nforceguiprompt = False\n[general]\nlanguage = en\ncheckforupdatesautomatically = False\n' > "$H/.config/kinomate.ini"
 (cd "$H"; HOME=$H XDG_CONFIG_HOME=$H/.config QT_QPA_PLATFORM=offscreen timeout 40 python "$T/late.py" "$S/proto" /usr/bin/mpv $x "$S/late-$h" "$S/media" $h > "$S/late-$h.out" 2>&1; echo "late-$h exit $?" > "$S/late-$h.code") & L="$L $!"; x=$((x+1)); done; wait $L; wait $G || F=1; cat "$S/glow.txt"
+wait $OUT; cut -c8- "$S/outside.log" | grep -E "^(ok|FAIL)"; [ "$(cat "$S/outside.code")" = "outside exit 0" ] && grep -q "RESULT all right" "$S/outside.log" && ! grep -qE "Traceback|Unhandled" "$S/outside.out" || { echo "FAIL links from other apps, see $S/outside.out"; F=1; }
 cut -c8- "$S"/late-*.log | grep -E "^(ok|FAIL)"; [ "$(cat "$S"/late-*.log | grep -c "RESULT all right")" = 8 ] || { echo "FAIL joining late"; F=1; }
 for r in 1 2; do for i in 1 2 3 4; do H=$S/home-close$i; mkdir -p "$H/.config"; printf '[client_settings]\nforceguiprompt = False\n[general]\nlanguage = en\ncheckforupdatesautomatically = False\n' > "$H/.config/kinomate.ini"
 (cd "$H"; HOME=$H XDG_CONFIG_HOME=$H/.config QT_QPA_PLATFORM=offscreen timeout -k 2 20 python "$T/close.py" "$S/proto" 18978 "$S/media" > "$S/close-$r$i.out" 2>&1; echo "close-$r$i exit $?" > "$S/close-$r$i.code") & done; wait $(jobs -p | grep -vxF "$(echo $P | tr ' ' '\n')"); done; kill $P

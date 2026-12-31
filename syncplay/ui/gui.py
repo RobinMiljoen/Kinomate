@@ -12,7 +12,7 @@ from platform import python_version
 
 from twisted.internet import task
 
-from syncplay import utils, constants, version, revision, kinomate_version
+from syncplay import openlink, utils, constants, version, revision, kinomate_version
 from syncplay.messages import getMessage
 from syncplay.ui.look import RoomLook
 from syncplay.ui.video import Video
@@ -520,6 +520,8 @@ class MainWindow(QtWidgets.QMainWindow):
             self.updateAutoPlayIcon()
         except:
             self.showErrorMessage("Failed to load some settings.")
+        if openlink.receiver:
+            openlink.receiver.setHandler(self.takeOutsideLink)
 
     def promptFor(self, prompt=">", message=""):
         # TODO: Prompt user
@@ -1366,15 +1368,16 @@ class MainWindow(QtWidgets.QMainWindow):
     def reopenPlayer(self):
         self._syncplayClient.reopenPlayer()
 
-    def askToOpenLink(self, link, username=None):
+    def askToOpenLink(self, link, username=None, isFromOutside=False):
         self.askedLink = link
+        self.isAskedLinkFromOutside = isFromOutside
         self.linkFrame.setVisible(link is not None)
         if link is None:
             return
         username = username or getMessage("openlink-someone")
         site = self._syncplayClient.getSiteOfLink(link)
         self.linkOpenButton.setVisible(site is not None)
-        self.linkAlwaysButton.setVisible(site is not None)
+        self.linkAlwaysButton.setVisible(site is not None and (not isFromOutside or self._syncplayClient.canAllowFromOutside(site)))
         if site:
             self.linkLabel.setText(getMessage("openlink-question-label").format(username, site))
         else:
@@ -1382,13 +1385,40 @@ class MainWindow(QtWidgets.QMainWindow):
 
     @needsClient
     def openAskedLink(self, always=False):
-        link = self.askedLink
+        link, isFromOutside = self.askedLink, self.isAskedLinkFromOutside
         self.askToOpenLink(None)
         if link is None:
             return
         if always:
             self.addTrustedDomain(self._syncplayClient.getSiteOfLink(link))
-        self._syncplayClient.openFile(link, resetPosition=False, fromUser=True)
+        if isFromOutside:
+            self.playLink(link)
+        else:
+            self._syncplayClient.openFile(link, resetPosition=False, fromUser=True)
+
+    def takeOutsideLink(self, link):
+        """Another app wants to play this video. The link is empty if it was not a good one."""
+        if not link:
+            self.look.showError(getMessage("outsidelink-wrong-error"))
+            return
+        self.outsideLink = link
+        self.outsideLinkTimer.start()
+        self.openOutsideLink()
+
+    def openOutsideLink(self):
+        """Waits until we are in the room and know what plays there, or that would take the place of the new video."""
+        client = self._syncplayClient
+        if self.outsideLink is None or not client.isConnectedAndInARoom():
+            return
+        self.outsideLinkTries += 1
+        if client.sharedPlaylistIsEnabled() and not client._protocol.hadFirstPlaylistIndex and self.outsideLinkTries < 6:
+            return
+        link, self.outsideLink, self.outsideLinkTries = self.outsideLink, None, 0
+        self.outsideLinkTimer.stop()
+        if client.mayPlayFromOutside(link):
+            self.playLink(link)
+        else:
+            self.askToOpenLink(link, getMessage("openlink-otherapp"), isFromOutside=True)
 
     def isVideoPossible(self):
         return Video.isPossible(self._syncplayClient._playerLauncher, self.config["playerArgs"])
@@ -1530,6 +1560,9 @@ class MainWindow(QtWidgets.QMainWindow):
     def destroyWindows(self):
         """Delete all windows while Qt still works. Left to Python at the very end, that sometimes crashed."""
         self.look.timer.stop()
+        self.outsideLinkTimer.stop()
+        if openlink.receiver:
+            openlink.receiver.close()
         self.look.video.close_()
         self.deleteLater()
         QtWidgets.QApplication.sendPostedEvents(None, QtCore.QEvent.DeferredDelete)
@@ -2234,6 +2267,12 @@ class MainWindow(QtWidgets.QMainWindow):
         self.newWatchlist = []
         self.publicServerList = []
         self.isVideoMoving = False
+        self.isAskedLinkFromOutside = False
+        self.outsideLink = None
+        self.outsideLinkTries = 0
+        self.outsideLinkTimer = QtCore.QTimer(self)
+        self.outsideLinkTimer.setInterval(500)
+        self.outsideLinkTimer.timeout.connect(self.openOutsideLink)
         self._syncplayClient = None
         self.folderSearchEnabled = True
         self.hideEmptyRooms = False

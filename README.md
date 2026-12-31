@@ -31,6 +31,7 @@ It needs mpv or VLC, from your package manager (the Flatpak versions can't be co
 - **Closing the player keeps you in the room.** The Open the video again button brings it back at the place where your friends are.
 - **Joining late works.** The link a friend is watching opens at their place, also when they use the normal Syncplay and opened it without the shared playlist. If Stremio is closed on your PC, Kinomate says so and starts the video when you open it.
 - **Links are easy.** In Stremio: right-click a source, copy the stream link, click Paste. Or type a link. It opens for everyone, paused at the start. A Stremio link needs Stremio open on every PC.
+- **Straight from Stremio** with [StremGlow](https://github.com/RobinMiljoen/StremGlow): right-click a source, **Open in Kinomate**. If Kinomate is open, the video starts there. Real Stremio videos play right away, links to other sites ask first, because any website can send a link this way. Other apps can use it too: `kinomate://play?link=` and then the encoded link. The AppImage tells your computer about it at every start, in `~/.local/share/applications/kinomate-link.desktop`. Do you stop using Kinomate? Delete that file.
 - **YouTube works too.** The first time, one click gets [yt-dlp](https://github.com/yt-dlp/yt-dlp), the free program that is needed for it. It is only for Kinomate, in its own folder, and it is kept up to date. Everyone who watches along needs it.
 - **A link from an unknown site asks first,** in one bar with the name of the site: Play, Always allow this site, or No. Links from sites you trust, and from Stremio itself, open right away.
 - **Calmer messages on the video.** "X paused" only when someone really paused, warnings once instead of several times a second, and "Sam opened a Stremio video" instead of a long link.
@@ -58,6 +59,7 @@ This puts Kinomate in the app menu, next to a normal Syncplay if you have one, a
 | `syncplay/` | The app. It keeps Syncplay's file names, so fixes from Syncplay are easy to take over |
 | `syncplay/ui/look.py` | The look of the windows |
 | `syncplay/ui/video.py` | The video inside the window |
+| `syncplay/openlink.py` | Takes links from other apps, and passes them to the Kinomate that is already open |
 | `syncplay/updater.py` | Finds, downloads and installs a new version. It looks for the names `Kinomate-Setup.exe` and `Kinomate-Linux.AppImage` in the newest release, so keep those |
 | `scripts/` | Install and uninstall on Linux, and making the icons |
 | `packaging/` | Makes the downloads for Windows and Linux. GitHub does it after every change and tries both (`tests/windows.py`, `tests/appimage.py`). For a release: change `kinomate_version` in `syncplay/__init__.py`, then push a tag with the same number, like `v0.4` |

@@ -44,6 +44,12 @@ Source: "https://github.com/mpv-player/mpv/releases/download/v{#MpvVersion}/{#Mp
 Name: "{autoprograms}\Kinomate"; Filename: "{app}\Kinomate.exe"
 Name: "{autodesktop}\Kinomate"; Filename: "{app}\Kinomate.exe"; Tasks: desktopicon
 
+[Registry]
+; Other apps can open a video with kinomate://play?link=...
+Root: HKCU; Subkey: "Software\Classes\kinomate"; ValueType: string; ValueData: "URL:Kinomate"; Flags: uninsdeletekey
+Root: HKCU; Subkey: "Software\Classes\kinomate"; ValueType: string; ValueName: "URL Protocol"; ValueData: ""
+Root: HKCU; Subkey: "Software\Classes\kinomate\shell\open\command"; ValueType: string; ValueData: """{app}\Kinomate.exe"" ""%1"""
+
 [Run]
 Filename: "{app}\Kinomate.exe"; Description: "Start Kinomate"; Flags: nowait postinstall skipifsilent
 Filename: "{app}\Kinomate.exe"; Flags: nowait; Check: IsUpdate

@@ -194,6 +194,15 @@ def findWorkingDir():
     return path
 
 
+def takeLinkAddress(arguments):
+    """Our kinomate:// address, if we were started with one. All other arguments go away then: a website could have added them."""
+    if len(arguments) < 2 or not arguments[1].lower().startswith(constants.LINK_SCHEME + ":"):
+        return None
+    address = arguments[1]
+    del arguments[1:]
+    return address
+
+
 def restoreLibraryPath():
     """The Linux download has its own libraries and Qt. The player and other programs we start must not get those, but the computer's."""
     if isLinux() and getattr(sys, 'frozen', ''):

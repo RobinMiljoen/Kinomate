@@ -1,0 +1,81 @@
+# Links from other apps, kinomate://play?link=... With real second Kinomates that were started by such a link, and a real mpv.
+# outside.py <source> <mpv> <port> <out> <media>   Start it with a HOME of its own, test.sh does that.
+import json,os,random,subprocess,sys,time,urllib.parse
+src,player,port,out,V=sys.argv[1:6]; sys.path.insert(0,src)
+from syncplay import constants,utils
+constants.STREMIO_LOCAL_SERVER='127.0.0.1:21470'
+lg=open(out+'.log','w',buffering=1); t0=time.time(); bad=[]
+def L(*a): print('%6.2f'%(time.time()-t0),*a,file=lg)
+def ok(what,right):
+    L('ok  ' if right else 'FAIL','other app:',what)
+    if not right: bad.append(what)
+S='http://127.0.0.1:21470/0123456789abcdef0123456789abcdef01234567/'; O='http://localhost:21470/0123456789abcdef0123456789abcdef01234567/'
+LONG='?'+'&'.join('tr=tracker%%3Audp%%3A%%2F%%2Ftracker%d.example.org%%3A1337%%2Fannounce'%i for i in range(25))  # As long as a real one
+def address(link): return 'kinomate://play?'+urllib.parse.urlencode({'link':link})
+# A website decides what is in the address, and maybe even adds arguments
+a=['x','kinomate://play?link=http%3A%2F%2Fa.example%2F1','--player-path','/tmp/evil','--host=evil']
+ok('extra arguments next to a link are thrown away',utils.takeLinkAddress(a)=='kinomate://play?link=http%3A%2F%2Fa.example%2F1' and a==['x'])
+a=['x','--no-store','film.mkv']; ok('a normal start stays the same',utils.takeLinkAddress(a) is None and a==['x','--no-store','film.mkv'])
+sys.argv=['syncplay',address(S+'0'+LONG)]  # This Kinomate is started by a link itself
+from syncplay import ui; from syncplay.ui.ConfigurationGetter import ConfigurationGetter
+from PySide6 import QtCore,QtNetwork,QtWidgets; from syncplay.ui import GuiConfiguration as G; run_=G.GuiConfiguration.run
+def go():
+    w=[x for x in QtWidgets.QApplication.topLevelWidgets() if isinstance(x,G.StartWindow)][0]
+    ok('started by a link: the start window comes first',w.isVisible()); w.nameInput.setText('robin'); w.roomInput.setEditText('room'); w.showServer(); w.hostInput.setEditText('127.0.0.1:'+port); w.join()
+def run(self): QtCore.QTimer.singleShot(500,go); return run_(self)
+G.GuiConfiguration.run=run
+cfg=ConfigurationGetter().getConfiguration(); cfg.update(mediaSearchDirectories=[V],playerPath=player,playerArgs=['--vo=null','--ao=null'],trustedDomains=['youtube.com','youtu.be'])
+from syncplay import openlink
+good=[S+'0'+LONG,'https://a.example/x y'.replace(' ','%20'),'https://a.example/?a=1&b=2#c']
+ok('links come through whole',all(openlink.getLink(address(x))==x for x in good))
+wrong=['kinomate:','kinomate://','kinomate://play','kinomate://play?link=','kinomate://other?link=http%3A%2F%2Fa.example','kinomate://play?link=http%3A%2F%2Fa.example&link=http%3A%2F%2Fb.example','kinomate://[','kinomate://play?link=%ff']+[address(x) for x in ('file:///etc/passwd','javascript:alert(1)','--script=/tmp/x.lua','http://a.example/ --x','http://a.example/\nquit','edl://x','http://a.example/'+'x'*9000)]
+ok('wrong ones give nothing',[x for x in wrong if openlink.getLink(x)]==[])
+r=random.Random(5); odd=0
+for _ in range(500):
+    link=openlink.getLink('kinomate://play?link='+''.join(r.choice('%0aF2:/?&=#[]@ht p\\"\'\x00é') for _ in range(r.randint(0,60)))); odd+=bool(link) and not link.startswith('http')
+ok('500 odd addresses: no crash',odd==0)
+from syncplay.client import SyncplayClient
+gui=ui.getUi(graphical=True,passedBar=cfg.get('menuBar')); c=SyncplayClient(cfg['playerClass'],gui,cfg); gui.addClient(c)
+from twisted.internet import reactor
+def name(): return ((c.userlist.currentUser.file or {}).get('path') or '')
+def kids(): return [l for l in subprocess.run(['ps','-o','stat=,comm=','--ppid',str(os.getpid())],capture_output=True,text=True).stdout.splitlines() if l.split()[1]=='mpv' and l[0]!='Z']
+started=[]
+def second(*arguments): started.append(subprocess.Popen([sys.executable,src+'/syncplayClient.py',*arguments],stdout=open(out+'.second','a'),stderr=subprocess.STDOUT))
+def b1(): L(name()); ok('its video plays after joining the room, at 0:00',name()==S+'0'+LONG and c.getPlayerPosition()<1); second(address(S+'1'+LONG))
+def b2(): L(name(),started[-1].poll()); ok('Kinomate is open: the video plays there, without a question',name()==S+'1'+LONG and not gui.linkFrame.isVisible()); ok('and the second one stops by itself, one mpv',started[-1].poll()==0 and len(kids())==1); second(address(O+'2'),'--player-path','/tmp/evil')
+def b3(): ok('another site asks first',name()==S+'1'+LONG and gui.linkFrame.isVisible() and not gui.linkAlwaysButton.isVisible() and 'Another app' in gui.linkLabel.text() and 'localhost' in gui.linkLabel.text()); gui.grab().save(out+'-asks.png'); gui.linkIgnoreButton.click(); second(address('https://www.youtube.com/watch?v=x'))
+def b4(): ok('YouTube asks too, every time',name()==S+'1'+LONG and gui.linkFrame.isVisible() and not gui.linkAlwaysButton.isVisible()); second(address('http://127.0.0.1:21470/settings'))
+def b5(): ok('something else on this PC is not a Stremio video',name()==S+'1'+LONG and gui.linkFrame.isVisible() and '127.0.0.1' in gui.linkLabel.text()); gui.linkIgnoreButton.click(); second(address('file:///etc/passwd'))
+def b6(): ok('a wrong link is not opened, and it says so',name()==S+'1'+LONG and not gui.linkFrame.isVisible() and 'It was not opened' in gui.chatBox.toPlainText()); second(address(O+'4'))
+def b7(): gui.linkOpenButton.click()
+def b8(): L(name()); ok('Play plays it',name()==O+'4'); second(address('https://films.example/1'))
+def b9():
+    base=S+'0'
+    ok('a friend can not do that either',not any(c.isURITrusted(x) for x in (base+'/../../removeAll',base+'/%2e%2e/%2e%2e/removeAll')) and c.isURITrusted(base))
+    ok('Always allow is there for a normal site',gui.linkFrame.isVisible() and gui.linkAlwaysButton.isVisible()); gui.addTrustedDomain('films.example'); gui.linkIgnoreButton.click()
+    ok('after that, links of that site need no question',c.mayPlayFromOutside('https://films.example/2') and not c.mayPlayFromOutside('https://x.films.example/2'))
+    for site in ('www.youtube.com','m.youtube.com','youtu.be','localhost','127.0.0.1','a.localhost','10.1','2130706433','0x7f.1','127.0.0x1'):
+        gui.addTrustedDomain(site); ok(site+' keeps asking',not c.mayPlayFromOutside('http://'+site+'/x'))
+    ok('no way around the question with a changed Stremio link',c.mayPlayFromOutside(base) and not any(c.mayPlayFromOutside(x) for x in (base+'/../../removeAll',base+'/%2e%2e/%2E%2e/removeAll',base+'/..%2f..%2fremoveAll',base+'/x',base+'/..\\..\\x',base+'%2f..',S.replace('127.0.0.1','a@127.0.0.1')+'0',S.replace(':21470',':80')+'0')))
+    global junk; junk=[]
+    for text in (b'\n',b'[]\n',b'{"link":1,"token":""}\n',b'\xff\xfe\n',b'x'*400000,b'no end'):
+        s=QtNetwork.QLocalSocket(); s.connectToServer(openlink.receiver._place); s.waitForConnected(500); s.write(text); s.flush(); junk.append(s)
+def b10(): ok('rubbish changes nothing',name()==O+'4'); second(address(S+'5')); second(address(S+'5'))
+def b11(): ok('the same link twice at once: one video, one mpv',name()==S+'5' and len(kids())==1 and [p.poll() for p in started]==[0]*len(started))
+def deaf():
+    place=openlink.receiver._place+'-deaf'; server=QtNetwork.QLocalServer(); server.listen(place); openlink.ANSWER_TIME=300
+    try: openlink.sendToOpenKinomate(place,S+'0',''); ok('a Kinomate that hangs is noticed',False)
+    except openlink.NoAnswer: ok('a Kinomate that hangs is noticed',True)
+    server.close(); open(place,'w').close(); left=openlink.LinkReceiver(place); ok('what a crashed one left behind is no problem',left.listen()); left.close()
+def two():
+    place=openlink.receiver._place+'-two'; openlink.TAKE_OVER_TIME=100; a,b=openlink.LinkReceiver(place),openlink.LinkReceiver(place)
+    ok('a second Kinomate leaves the links to the first',a.listen() and not b.listen()); a.close(); QtCore.QTimer.singleShot(400,lambda:(ok('and takes over when that one closes',b._server.isListening()),b.close()))
+    w=openlink.LinkReceiver(place+'x'); w.receive('http://a.example/1'); w.receive(''); got=[]; w.setHandler(got.append); ok('a wrong link does not replace a good one that waits',got==['http://a.example/1'])
+def end(): L('RESULT','FAIL' if bad else 'all right'); gui.close()
+for when,step in ((6,b1),(11,b2),(14,b3),(17,b4),(20,b5),(23,b6),(26,b7),(29,b8),(33,b9),(35,b10),(40,b11),(41,deaf),(43,two),(44,end)):
+    def run1(step=step):
+        try: step()
+        except BaseException:
+            import traceback; bad.append('error'); L('FAIL',step.__name__,traceback.format_exc())
+    reactor.callLater(when,run1)
+reactor.callLater(52,lambda:os._exit(3)); c.start(cfg['host'],cfg['port']); gui.destroyWindows(); sys.exit(bool(bad))

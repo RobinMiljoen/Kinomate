@@ -7,6 +7,7 @@ import re
 import subprocess
 import sys
 import time
+import urllib.parse
 import winreg
 
 import imageio_ffmpeg
@@ -297,6 +298,18 @@ try:
     everything = texts(app)
     ok("chat arrives", "hello from Sam" in everything)
     picture("5-chat")
+
+    # Another app opens a video: Windows starts a second Kinomate, that gives the link to this one
+    win32gui.ShowWindow(ours[0], win32con.SW_MINIMIZE)
+    time.sleep(1)
+    before, real = len(friendLog()), os.environ["APPDATA"]
+    os.environ["APPDATA"] = OUT + "\\appdata"  # The second one must have the same settings as this one
+    os.startfile("kinomate://play?link=" + urllib.parse.quote(LINK + "0", safe=""))
+    os.environ["APPDATA"] = real
+    ok("a link from another app opens for everyone", until(lambda: re.search(r'"user": "You", "files": \[[^\n]*4567/0"', friendLog()[before:]), 25))
+    ok("in the window that was open", until(lambda: len(running("Kinomate.exe")) == 1, 10) and kinomate.poll() is None, str(running("Kinomate.exe")))
+    ok("which is not minimized any more", until(lambda: not win32gui.IsIconic(ours[0]), 5))
+    picture("5-other-app")
 
     # YouTube: one click gets yt-dlp from its makers, for real. The video itself is not tested, YouTube often refuses computers like this one
     clipboard("https://www.youtube.com/watch?v=aqz-KE-bpKQ")

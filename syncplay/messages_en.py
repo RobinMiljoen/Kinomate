@@ -103,6 +103,11 @@ en = {
     "openlink-open-button-label": "Play",
     "openlink-always-button-label": "Always allow this site",
     "openlink-ignore-button-label": "No",
+    "openlink-otherapp": "Another app",
+    "outsidelink-wrong-error": "Another app wanted to open something that is not a link to a video. It was not opened.",
+    "outsidelink-nogui-error": "Links from other apps only work in the window of Kinomate.",
+    "outsidelink-noanswer-error": "Kinomate is open, but it does not react, so the video was not opened. Close Kinomate and try again.",
+    "outsidelink-register-error": "Other apps can't open videos in Kinomate, because this computer could not be told about it: {}",  # Error
     "pastelink-button-label": "Paste",
     "pastelink-tooltip": "Play the link you copied for everyone, for example 'Copy stream link' in Stremio.",
     "pastelink-nolink-error": "You have not copied a link yet. It starts with http:// or https://.",

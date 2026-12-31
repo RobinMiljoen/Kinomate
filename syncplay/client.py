@@ -13,7 +13,7 @@ import threading
 import time
 from copy import deepcopy
 from functools import wraps
-from urllib.parse import urlparse
+from urllib.parse import unquote, urlparse
 
 from twisted.application.internet import ClientService
 from twisted.internet.endpoints import HostnameEndpoint
@@ -696,8 +696,7 @@ class SyncplayClient(object):
         if not trustable:
             # untrustable URIs are never trusted, return early
             return False, False
-        if o.netloc == constants.STREMIO_LOCAL_SERVER and re.match(r"^/[0-9a-fA-F]{40}/\d+(/|$)", o.path):
-            # A video in Stremio's own server on this PC, and nothing else on this PC
+        if self._isStremioVideo(o):
             return True, True
         if not self._config['onlySwitchToTrustedDomains']:
             # trust all trustable URIs in this case
@@ -723,6 +722,28 @@ class SyncplayClient(object):
                 return trustable, True
         # no matches found, do not trust this domain
         return trustable, False
+
+    def _isStremioVideo(self, address):
+        """A video in Stremio's own server on this PC, and nothing else on this PC"""
+        parts = unquote(address.path).replace("\\", "/").split("/")
+        if ".." in parts or "." in parts:
+            return False  # The player would go to another page of that server
+        return address.netloc == constants.STREMIO_LOCAL_SERVER and re.match(r"^/[0-9a-fA-F]{40}/\d+(/|$)", address.path) is not None
+
+    def mayPlayFromOutside(self, link):
+        """Links from other apps, and so from any website: only real Stremio videos, and sites that the user allowed."""
+        if not self.isLink(link):
+            return False
+        address, site = urlparse(link), self.getSiteOfLink(link)
+        if self._isStremioVideo(address) and re.fullmatch(r"/[0-9a-fA-F]{40}/[0-9]+/?", address.path):
+            return True
+        return self.canAllowFromOutside(site) and site in (self._config["trustedDomains"] or [])
+
+    def canAllowFromOutside(self, site):
+        """Not for YouTube, that is always in the list, and not for addresses of this PC or the network at home."""
+        if not re.search(r"\.[a-z][a-z0-9-]*$", site) or site.endswith(".localhost"):
+            return False
+        return not any(site == known or site.endswith("." + known) for known in constants.DEFAULT_TRUSTED_DOMAINS)
 
     def isUntrustedTrustableURI(self, URIToTest):
         if utils.isURL(URIToTest):

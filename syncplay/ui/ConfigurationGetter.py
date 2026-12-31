@@ -5,6 +5,7 @@ import ast
 import codecs
 import re
 import os
+import subprocess
 import sys
 from configparser import ConfigParser, DEFAULTSECT
 
@@ -501,6 +502,8 @@ class ConfigurationGetter(object):
         #
         if self._config['language']:
             setLanguage(self._config['language'])
+        address = utils.takeLinkAddress(sys.argv)
+        token = os.environ.get("XDG_ACTIVATION_TOKEN", "")  # Qt takes it away
         self._argparser = argparse.ArgumentParser(
             description=getMessage("argument-description"),
             epilog=getMessage("argument-epilog"))
@@ -561,6 +564,10 @@ class ConfigurationGetter(object):
                 print(e)
                 print(getMessage("unable-import-gui-error"))
                 self._config['noGui'] = True
+        if not self._config['noGui']:
+            self._startLinks(iniPath, address, token)
+        elif address:
+            sys.exit(getMessage("outsidelink-nogui-error"))
         if self._config['file'] and self._config['file'][:2] == "--":
             self._config['playerArgs'].insert(0, self._config['file'])
             self._config['file'] = None
@@ -576,6 +583,22 @@ class ConfigurationGetter(object):
         if self._config['language']:
             setLanguage(self._config['language'])
         return self._config
+
+    def _startLinks(self, iniPath, address, token):
+        from syncplay import openlink
+        from syncplay.vendor.Qt import QtWidgets
+        try:
+            if openlink.start(iniPath, address, token):
+                sys.exit()
+        except openlink.NoAnswer:
+            QtWidgets.QMessageBox.warning(None, "Kinomate", getMessage("outsidelink-noanswer-error"))
+            sys.exit(1)
+        except OSError as e:
+            QtWidgets.QMessageBox.warning(None, "Kinomate", getMessage("outsidelink-register-error").format(e))
+        try:
+            openlink.registerAppImage()
+        except (OSError, subprocess.SubprocessError) as e:
+            QtWidgets.QMessageBox.warning(None, "Kinomate", getMessage("outsidelink-register-error").format(e))
 
     def getDarkPalette(self, QtGui):
         # Based on https://gist.github.com/lschmierer/443b8e21ad93e2a2d7eb#gistcomment-3503395
