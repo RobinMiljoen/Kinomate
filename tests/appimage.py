@@ -1,5 +1,5 @@
-"""Runs the Linux download with a real mpv and a pretend friend: python tests/appimage.py <Kinomate-Linux.AppImage>
-No window and no sound. Your own settings are not touched."""
+"""Runs the Linux download with a real mpv and a pretend friend: python tests/appimage.py <Kinomate-Linux.AppImage> [inside]
+No window and no sound. Your own settings are not touched. With "inside" it needs a screen, and the video must be in the window."""
 import glob
 import json
 import os
@@ -13,6 +13,7 @@ import time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 app = os.path.abspath(sys.argv[1])
+inside = "inside" in sys.argv[2:]
 work = tempfile.mkdtemp(prefix="kinomate-appimage-")
 bad = []
 
@@ -61,14 +62,17 @@ server = subprocess.Popen([sys.executable, os.path.dirname(HERE) + "/syncplaySer
 time.sleep(2)
 friend = subprocess.Popen([sys.executable, HERE + "/friend.py", "19170", "room", work + "/friend.log", "Sam"], stdin=subprocess.PIPE, text=True)
 assert until(lambda: os.path.isfile(work + "/friend.log") and "hello" in log(), 15), "The pretend friend did not get in the room"
-environment = dict(os.environ, HOME=work, XDG_CONFIG_HOME=work + "/config", XDG_DATA_HOME=work + "/data", XDG_RUNTIME_DIR=work + "/run", QT_QPA_PLATFORM="offscreen", LANG="C.UTF-8")
+environment = dict(os.environ, HOME=work, XDG_CONFIG_HOME=work + "/config", XDG_DATA_HOME=work + "/data", XDG_RUNTIME_DIR=work + "/run", LANG="C.UTF-8", **({} if inside else {"QT_QPA_PLATFORM": "offscreen"}))
 with open(work + "/app.log", "w") as output:
-    kinomate = subprocess.Popen([app, "-a", "127.0.0.1:19170", "-n", "You", "-r", "room", work + "/clip.mkv", "--", "--vo=null", "--ao=null"],
+    kinomate = subprocess.Popen([app, "-a", "127.0.0.1:19170", "-n", "You", "-r", "room", work + "/clip.mkv", "--"] + ([] if inside else ["--vo=null"]) + ["--ao=null"],
                                 env=environment, stdout=output, stderr=subprocess.STDOUT, start_new_session=True)
 try:
     ok("starts, and opens the video in the room", until(lambda: re.search(r'"You": \{.*"file": \{.*clip\.mkv', log()), 30))
     players = [int(line) for line in subprocess.run(["pgrep", "-g", str(kinomate.pid), "-x", "mpv"], capture_output=True, text=True).stdout.split()]
-    ok("one mpv", len(players) == 1, players)
+    if inside:
+        ok("the video is inside the window", until(lambda: mpv("current-vo") == "libmpv", 10) and not players, (mpv("current-vo"), players))
+    else:
+        ok("one mpv", len(players) == 1, players)
     if players:
         with open("/proc/%d/environ" % players[0], "rb") as file:
             ok("the player gets the computer's own libraries", b"/_internal" not in file.read())
@@ -87,7 +91,7 @@ try:
     for player in players:
         os.kill(player, signal.SIGTERM)
     time.sleep(2)
-    ok("closing the player keeps you in the room", kinomate.poll() is None)
+    ok("still in the room" if inside else "closing the player keeps you in the room", kinomate.poll() is None)
 finally:
     os.killpg(kinomate.pid, signal.SIGTERM)
     friend.kill()

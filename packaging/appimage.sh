@@ -15,7 +15,15 @@ for name in libX11-xcb.so.1 libX11.so.6 libcom_err.so.2 libexpat.so.1 libfontcon
 done
 # Old GTK from the computer that builds this, only for the look of file windows on GNOME
 rm -f "$D"/_internal/libgtk-3* "$D"/_internal/libgdk* "$D"/_internal/PySide6/Qt/plugins/platformthemes/libqgtk3.so
-ln -s Kinomate "$D/AppRun"
+# The other libraries of the computer that builds this are only for people who miss them, see AppRun. Else the video can't be in the
+# window: mpv comes from the person's computer, is newer, and needs newer ones than these.
+for file in "$D"/_internal/lib*.so*; do
+  name=$(basename "$file")
+  case $name in libQt6*|libicu*|libpyside6*|libshiboken6*|libpython*) continue;; esac
+  mkdir -p "$D/libraries/$name"; mv "$file" "$D/libraries/$name/"
+done
+[ -d "$D/libraries/libglib-2.0.so.0" ]  # Else the list above no longer fits
+install -m 755 packaging/AppRun "$D/AppRun"
 cp syncplay/resources/hicolor/256x256/apps/syncplay.png "$D/kinomate.png"
 cat > "$D/kinomate.desktop" <<X
 [Desktop Entry]
