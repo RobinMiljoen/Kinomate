@@ -1,5 +1,5 @@
 #!/bin/sh
-# Starts Kinomate from the AppImage. A library that comes along is only used if this computer does not have it.
+# Starts SyncBloom from the AppImage. A library that comes along is only used if this computer does not have it.
 here=$(dirname "$(readlink -f "$0")")
 present=$(PATH="$PATH:/sbin:/usr/sbin" ldconfig -p 2>/dev/null | grep x86-64)
 for folder in "$here"/libraries/*; do
@@ -9,4 +9,4 @@ for folder in "$here"/libraries/*; do
   esac
 done
 [ -z "$LD_LIBRARY_PATH" ] || export LD_LIBRARY_PATH
-exec "$here/Kinomate" "$@"
+exec "$here/SyncBloom" "$@"

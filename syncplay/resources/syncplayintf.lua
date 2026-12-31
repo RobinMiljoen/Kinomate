@@ -768,11 +768,11 @@ end
 -- Run the current command and clear the line (Enter)
 function handle_enter()
     if not repl_active then
-        -- Kinomate: with the video in its window the field for messages is next to it, so it asks for that one.
+        -- SyncBloom: with the video in its window the field for messages is next to it, so it asks for that one.
         -- In full screen that is hidden. The name of the output is libmpv on Linux, on Windows there is a window to sit in.
         local inside = mp.get_property('current-vo') == 'libmpv' or (mp.get_property_number('wid', -1) or -1) > 0
         if inside and not mp.get_property_bool('fullscreen') then
-            mp.command('print-text "<kinomate-write>"')
+            mp.command('print-text "<syncbloom-write>"')
         else
             set_active(true)
         end

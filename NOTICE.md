@@ -22,7 +22,7 @@ Every changed Python file says so at the top. The exact changes: `git diff 99323
 - `players/mpv.py`, `players/vlc.py`, `python_mpv_jsonipc.py`: closing the player no longer closes the app, no freeze
 - `clientManager.py`: closes the windows in order at the end, no crash
 - `ui/gui.py`, `ui/GuiConfiguration.py`, `ui/ConfigurationGetter.py`: the new buttons and the link bar, own name
-- `client.py`, `constants.py`, `ui/gui.py`: Syncplay's check for its own updates is gone, `updater.py` looks for a new Kinomate
+- `client.py`, `constants.py`, `ui/gui.py`: Syncplay's check for its own updates is gone, `updater.py` looks for a new SyncBloom
 - `client.py`: shows and opens a link of a friend that is not in the shared playlist, joins a friend instead of starting again, says when Stremio is closed
 - `players/mpv.py`: play or a jump right after opening a link no longer pulls everyone back to 0:00
 - `client.py`: after a lost connection nobody goes back to 0:00. The idea for the check in `updateGlobalState` is from [pull request 837](https://github.com/Syncplay/syncplay/pull/837) for Syncplay, by soredake (Apache-2.0)
@@ -33,10 +33,10 @@ Every changed Python file says so at the top. The exact changes: `git diff 99323
 - `ep_client.py`, `utils.py`: the Linux download starts players with the computer's own libraries
 - `utils.py`: finds the mpv from our installer, and writes errors to a file when there is no console
 - `messages.py`, `messages_en.py`, `__init__.py`: our name and new texts
-- Syncplay's logo is replaced by ours in every image of the app: `icon.ico`, `icon.icns`, `syncplay.png`, `syncplayAbout*.png`, `iina-bkg.png` and `hicolor/`. The file names stayed
+- Syncplay's logo has other colours, in every image of the app: `icon.ico`, `icon.icns`, `syncplay.png`, `syncplayAbout*.png`, `iina-bkg.png` and `hicolor/`. The file names stayed. The logo is Syncplay's (`icon/syncplay-logo.png`, unchanged), `scripts/make-icons.sh` only changes the colours
 - `README.md` is new, `LICENSE` moved to `LICENSES/Apache-2.0.txt`, `.github/workflows/build.yml` only runs by hand
 
-New and ours, GPL-3.0: `syncplay/ui/look.py` (the look of the windows), `syncplay/ui/video.py` (the video inside the window), `syncplay/updater.py` (new versions), `syncplay/videoprogram.py` (gets yt-dlp, which is not part of Kinomate, when someone asks for it), `syncplay/players/defaultPlayer.py`, `packaging/`, `syncplay/resources/look-arrow.png`, `syncplay/players/glow.py`, `syncplay/resources/glow.lua`, `syncplay/resources/anime-glow.glsl` (the glow shader, our own, from [StremGlow](https://github.com/RobinMiljoen/StremGlow)), `scripts/`, `tests/`, `mpv/`, `icon/`.
+New and ours, GPL-3.0: `syncplay/ui/look.py` (the look of the windows), `syncplay/ui/video.py` (the video inside the window), `syncplay/updater.py` (new versions), `syncplay/oldname.py` (settings from when we were called Kinomate), `syncplay/videoprogram.py` (gets yt-dlp, which is not part of SyncBloom, when someone asks for it), `syncplay/players/defaultPlayer.py`, `packaging/`, `syncplay/resources/look-arrow.png`, `syncplay/players/glow.py`, `syncplay/resources/glow.lua`, `syncplay/resources/anime-glow.glsl` (the glow shader, our own, from [StremBloom](https://github.com/RobinMiljoen/StremBloom-Stremio)), `scripts/`, `tests/`, `mpv/`, `icon/`.
 
 ## Used, but not in this repository
 | Project | Licence |
@@ -54,4 +54,4 @@ New and ours, GPL-3.0: `syncplay/ui/look.py` (the look of the windows), `syncpla
 
 The downloads have these with them, with their licences in the folder `licences`. mpv is not in them: on Windows the installer gets it from mpv's own page, on Linux it is your own.
 
-[Stremio](https://www.stremio.com) is a separate app. Kinomate only opens links that you or a friend copied from it.
+[Stremio](https://www.stremio.com) is a separate app. SyncBloom only opens links that you or a friend copied from it.

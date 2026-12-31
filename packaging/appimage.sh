@@ -1,12 +1,12 @@
 #!/bin/bash
-# Makes dist/Kinomate-Linux.AppImage from dist/Kinomate. The tools have fixed versions, and are only used when they are exactly these files.
+# Makes dist/SyncBloom-Linux.AppImage from dist/SyncBloom. The tools have fixed versions, and are only used when they are exactly these files.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 get() { curl -sSfL -o "$2" "$1"; echo "$3  $2" | sha256sum -c --quiet; }
-mkdir -p build; D=build/Kinomate.AppDir; rm -rf "$D"
+mkdir -p build; D=build/SyncBloom.AppDir; rm -rf "$D"
 get https://github.com/AppImage/appimagetool/releases/download/1.9.1/appimagetool-x86_64.AppImage build/appimagetool ed4ce84f0d9caff66f50bcca6ff6f35aae54ce8135408b3fa33abfc3cb384eb0
 get https://github.com/AppImage/type2-runtime/releases/download/20251108/runtime-x86_64 build/runtime 2fca8b443c92510f1483a883f60061ad09b46b978b2631c807cd873a47ec260d
-cp -a dist/Kinomate "$D"
+cp -a dist/SyncBloom "$D"
 # These must come from the computer itself, or graphics and fonts can break. The list is AppImage's own:
 # https://github.com/AppImageCommunity/pkg2appimage/blob/master/excludelist
 for name in libX11-xcb.so.1 libX11.so.6 libcom_err.so.2 libexpat.so.1 libfontconfig.so.1 libfreetype.so.6 libfribidi.so.0 \
@@ -24,16 +24,16 @@ for file in "$D"/_internal/lib*.so*; do
 done
 [ -d "$D/libraries/libglib-2.0.so.0" ]  # Else the list above no longer fits
 install -m 755 packaging/AppRun "$D/AppRun"
-cp syncplay/resources/hicolor/256x256/apps/syncplay.png "$D/kinomate.png"
-cat > "$D/kinomate.desktop" <<X
+cp syncplay/resources/hicolor/256x256/apps/syncplay.png "$D/syncbloom.png"
+cat > "$D/syncbloom.desktop" <<X
 [Desktop Entry]
 Type=Application
-Name=Kinomate
+Name=SyncBloom
 Comment=Watch videos together
-Exec=Kinomate %u
-Icon=kinomate
+Exec=SyncBloom %u
+Icon=syncbloom
 Categories=AudioVideo;Video;
 X
 chmod +x build/appimagetool
-ARCH=x86_64 build/appimagetool --appimage-extract-and-run --no-appstream --runtime-file build/runtime "$D" dist/Kinomate-Linux.AppImage
-ls -la dist/Kinomate-Linux.AppImage
+ARCH=x86_64 build/appimagetool --appimage-extract-and-run --no-appstream --runtime-file build/runtime "$D" dist/SyncBloom-Linux.AppImage
+ls -la dist/SyncBloom-Linux.AppImage

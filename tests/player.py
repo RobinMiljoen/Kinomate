@@ -1,6 +1,6 @@
 # Does a new person get the player they already use? With made-up players and menu entries. Linux only.
 import sys,os,tempfile
-sys.path.insert(0,sys.argv[1]); T=tempfile.mkdtemp(prefix='kinomate-player-'); bad=0
+sys.path.insert(0,sys.argv[1]); T=tempfile.mkdtemp(prefix='syncbloom-player-'); bad=0
 os.makedirs(T+'/bin'); os.makedirs(T+'/data/applications'); os.makedirs(T+'/config')
 for n in ('vlc','mpv','haruna','flatpak'): open(T+'/bin/'+n,'w').write('#!/bin/sh\n'); os.chmod(T+'/bin/'+n,0o755)
 open(T+'/bin/xdg-mime','w').write('#!/bin/sh\ncat "%s/default-$(basename $3)" 2>/dev/null\n'%T); os.chmod(T+'/bin/xdg-mime',0o755)
@@ -17,7 +17,7 @@ for what,args,right in (('VLC is the default',('vlc','vlc'),'vlc'),('mpv is the 
 from syncplay.players.mplayer import MplayerPlayer
 open(T+'/bin/wmplayer.exe','w').write(''); right=not MplayerPlayer.isValidPlayerPath(T+'/bin/wmplayer.exe'); bad+=not right; print('ok  ' if right else 'FAIL','player: Windows Media Player is not MPlayer')
 open(T+'/bin/mplayer','w').write('#!/bin/sh\n'); os.chmod(T+'/bin/mplayer',0o755); entry('mplayer','Exec=mplayer %U'); got=os.path.basename(default('mplayer','mplayer')); bad+=got!='mpv'; print('ok  ' if got=='mpv' else 'FAIL','player: MPlayer needs a file to start, so mpv ->',got); os.remove(T+'/bin/mplayer')
-default('vlc','vlc'); os.environ['XDG_CONFIG_HOME']=T+'/config'; ini=T+'/config/kinomate.ini'
+default('vlc','vlc'); os.environ['XDG_CONFIG_HOME']=T+'/config'; ini=T+'/config/syncbloom.ini'
 def config():
     sys.argv=['x','--no-gui','-n','a','-r','b','--no-store','x.mkv']; return ConfigurationGetter().getConfiguration()['playerPath']
 open(ini,'w').write('[client_settings]\nplayerpath = %s/bin/mpv\n'%T); right=config().endswith('/mpv'); bad+=not right; print('ok  ' if right else 'FAIL','player: a chosen player stays')

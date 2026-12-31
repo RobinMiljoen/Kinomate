@@ -1,4 +1,4 @@
-# Changed for Kinomate in 2026, see NOTICE.md. The changes are GPL-3.0, the original is Apache-2.0
+# Changed for SyncBloom in 2026, see NOTICE.md. The changes are GPL-3.0, the original is Apache-2.0
 
 import os
 import re
@@ -12,7 +12,7 @@ from platform import python_version
 
 from twisted.internet import task
 
-from syncplay import openlink, utils, constants, version, revision, kinomate_version
+from syncplay import openlink, utils, constants, version, revision, syncbloom_version
 from syncplay.messages import getMessage
 from syncplay.ui.look import RoomLook
 from syncplay.ui.video import Video
@@ -146,7 +146,7 @@ class AboutDialog(QtWidgets.QDialog):
             if isWindows():
                 self.setWindowFlags(self.windowFlags() & ~Qt.WindowContextHelpButtonHint)
         self.setWindowIcon(QtGui.QPixmap(resourcespath + 'syncplay.png'))
-        nameLabel = QtWidgets.QLabel("<center><strong>Kinomate</strong></center>")
+        nameLabel = QtWidgets.QLabel("<center><strong>SyncBloom</strong></center>")
         nameLabel.setFont(QtGui.QFont("Helvetica", 18))
         linkLabel = QtWidgets.QLabel()
         if isDarkMode:
@@ -156,11 +156,11 @@ class AboutDialog(QtWidgets.QDialog):
         linkLabel.setOpenExternalLinks(True)
         versionExtString = version + revision
         versionLabel = QtWidgets.QLabel(
-            "<p><center>" + "Kinomate " + kinomate_version + "<br />Syncplay " + versionExtString +
+            "<p><center>" + "SyncBloom " + syncbloom_version + "<br />Syncplay " + versionExtString +
             "<br />Python " + python_version() + " - " + __binding__ + " " + __binding_version__ +
             " - Qt " + __qt_version__ + "</center></p>")
         licenseLabel = QtWidgets.QLabel(
-            "<center><p>" + getMessage("kinomate-about-text") + "</p></center>")
+            "<center><p>" + getMessage("syncbloom-about-text") + "</p></center>")
         licenseLabel.setWordWrap(True)
         aboutIcon = QtGui.QIcon()
         aboutIcon.addFile(resourcespath + "syncplayAbout.png")
@@ -187,9 +187,9 @@ class AboutDialog(QtWidgets.QDialog):
 
     def openLicense(self):
         if isWindows():
-                QtGui.QDesktopServices.openUrl(QUrl("file:///" + resourcespath + "kinomate-license.txt"))
+                QtGui.QDesktopServices.openUrl(QUrl("file:///" + resourcespath + "syncbloom-license.txt"))
         else:
-                QtGui.QDesktopServices.openUrl(QUrl("file://" + resourcespath + "kinomate-license.txt"))
+                QtGui.QDesktopServices.openUrl(QUrl("file://" + resourcespath + "syncbloom-license.txt"))
 
     def openDependencies(self):
         if isWindows():
@@ -949,7 +949,7 @@ class MainWindow(QtWidgets.QMainWindow):
         if message != getMessage("no-media-directories-error"):  # That one comes at every start, the log is enough
             self.look.showError(re.sub(r"</?a[^>]*>", "", message))
         if criticalerror:
-            QtWidgets.QMessageBox.critical(self, "Kinomate", message)
+            QtWidgets.QMessageBox.critical(self, "SyncBloom", message)
         message = message.replace("&", "&amp;").replace('"', "&quot;").replace("<", "&lt;").replace(">", "&gt;")
         message = message.replace("&lt;a href=&quot;https://syncplay.pl/trouble&quot;&gt;", '<a href="https://syncplay.pl/trouble">').replace("&lt;/a&gt;", "</a>")
         message = message.replace("&lt;a href=&quot;https://mpv.io/&quot;&gt;", '<a href="https://mpv.io/">').replace("&lt;/a&gt;", "</a>")
@@ -1042,13 +1042,13 @@ class MainWindow(QtWidgets.QMainWindow):
         self.saveSettings()
 
     def loadMediaBrowseSettings(self):
-        settings = QSettings("Kinomate", "MediaBrowseDialog")
+        settings = QSettings("SyncBloom", "MediaBrowseDialog")
         settings.beginGroup("MediaBrowseDialog")
         self.mediadirectory = settings.value("mediadir", "")
         settings.endGroup()
 
     def saveMediaBrowseSettings(self):
-        settings = QSettings("Kinomate", "MediaBrowseDialog")
+        settings = QSettings("SyncBloom", "MediaBrowseDialog")
         settings.beginGroup("MediaBrowseDialog")
         settings.setValue("mediadir", self.mediadirectory)
         settings.endGroup()
@@ -2204,7 +2204,7 @@ class MainWindow(QtWidgets.QMainWindow):
         self.playlist.remove_selected_items()
 
     def saveSettings(self):
-        settings = QSettings("Kinomate", "MainWindow")
+        settings = QSettings("SyncBloom", "MainWindow")
         settings.beginGroup("MainWindow")
         settings.setValue("maximized", self.isMaximized())
         if not self.isFullScreen() and not self.isMaximized():
@@ -2217,14 +2217,14 @@ class MainWindow(QtWidgets.QMainWindow):
         settings.setValue("autoplayChecked", self.autoplayPushButton.isChecked())
         settings.setValue("autoplayMinUsers", self.autoplayThresholdSpinbox.value())
         settings.endGroup()
-        settings = QSettings("Kinomate", "Interface")
+        settings = QSettings("SyncBloom", "Interface")
         settings.beginGroup("PublicServerList")
         if self.publicServerList:
             settings.setValue("publicServers", self.publicServerList)
         settings.endGroup()
 
     def loadSettings(self):
-        settings = QSettings("Kinomate", "MainWindow")
+        settings = QSettings("SyncBloom", "MainWindow")
         settings.beginGroup("MainWindow")
         self.look.sizes = {False: settings.value("size", QSize(700, 500)), True: settings.value("videoSize", QSize(1180, 640))}
         if settings.value("maximized", "false") == "true":
@@ -2256,7 +2256,7 @@ class MainWindow(QtWidgets.QMainWindow):
         self.autoplayThresholdSpinbox.setValue(int(settings.value("autoplayMinUsers", 2)))
         self.autoplayThresholdSpinbox.blockSignals(False)
         settings.endGroup()
-        settings = QSettings("Kinomate", "Interface")
+        settings = QSettings("SyncBloom", "Interface")
         settings.beginGroup("PublicServerList")
         self.publicServerList = settings.value("publicServers", None)
 
@@ -2285,7 +2285,7 @@ class MainWindow(QtWidgets.QMainWindow):
                 self.setWindowFlags(self.windowFlags() & Qt.AA_DontUseNativeMenuBar)
             except TypeError:
                 self.setWindowFlags(self.windowFlags())
-        self.setWindowTitle("Kinomate " + kinomate_version)
+        self.setWindowTitle("SyncBloom " + syncbloom_version)
         self.mainLayout = QtWidgets.QVBoxLayout()
         self.addTopLayout(self)
         self.addBottomLayout(self)

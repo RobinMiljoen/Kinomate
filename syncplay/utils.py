@@ -1,4 +1,4 @@
-# Changed for Kinomate in 2026, see NOTICE.md. The changes are GPL-3.0, the original is Apache-2.0
+# Changed for SyncBloom in 2026, see NOTICE.md. The changes are GPL-3.0, the original is Apache-2.0
 import ast
 import atexit
 import datetime
@@ -195,8 +195,8 @@ def findWorkingDir():
 
 
 def takeLinkAddress(arguments):
-    """Our kinomate:// address, if we were started with one. All other arguments go away then: a website could have added them."""
-    if len(arguments) < 2 or not arguments[1].lower().startswith(constants.LINK_SCHEME + ":"):
+    """Our syncbloom:// address, if we were started with one. All other arguments go away then: a website could have added them."""
+    if len(arguments) < 2 or not arguments[1].lower().startswith(tuple(scheme + ":" for scheme in constants.LINK_SCHEMES)):
         return None
     address = arguments[1]
     del arguments[1:]
@@ -211,7 +211,7 @@ def restoreLibraryPath():
             path = os.environ.get(name, "")
             if path.startswith(sys._MEIPASS):
                 if name == "QT_PLUGIN_PATH":
-                    QCoreApplication.addLibraryPath(path)  # Kinomate itself still needs them
+                    QCoreApplication.addLibraryPath(path)  # SyncBloom itself still needs them
                 del os.environ[name]
         original = os.environ.pop("LD_LIBRARY_PATH_ORIG", None)
         if original is None:
@@ -221,7 +221,7 @@ def restoreLibraryPath():
 
 
 def getOwnPlayerPath():
-    """The mpv that Kinomate's installer for Windows puts next to it. None if there is none."""
+    """The mpv that SyncBloom's installer for Windows puts next to it. None if there is none."""
     path = os.path.join(os.path.dirname(sys.executable), "mpv", "mpv.exe")
     return path if isWindows() and getattr(sys, 'frozen', '') and os.path.isfile(path) else None
 
@@ -257,7 +257,7 @@ def blackholeStdoutForFrozenWindow():
             _file = None
             _error = None
 
-            def write(self, text, fname='kinomate-errors.log'):
+            def write(self, text, fname='syncbloom-errors.log'):
                 if self._file is None and self._error is None:
                     if os.name != 'nt':
                         path = os.path.join(os.getenv('HOME', '.'), fname)

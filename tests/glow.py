@@ -19,7 +19,7 @@ def get(name): return mpv('get_property',name)
 def title(): return mpv('expand-text',get('title'))
 def ours(): return [os.path.basename(p) for p in get('glsl-shaders')]
 def peak(): return get('glsl-shader-opts').get('peak')
-def saved(): return [l.split('=')[1].strip() for l in open(os.path.join(os.environ['HOME'],'.config','kinomate.ini'),encoding='utf-8-sig') if l.startswith('glow =')]
+def saved(): return [l.split('=')[1].strip() for l in open(os.path.join(os.environ['HOME'],'.config','syncbloom.ini'),encoding='utf-8-sig') if l.startswith('glow =')]
 def settings(): return {n:get(n) for n in ('vo','hwdec','target-colorspace-hint','target-trc','target-prim','glsl-shaders','glsl-shader-opts')}
 def check(what,read,want,wait=8):
     end=time.time()+wait; got=None
@@ -48,7 +48,7 @@ def started():
 def main():
     started(); time.sleep(2); plain=settings()
     check('new user: off, no shader, mpv untouched',lambda:(plain['glsl-shaders'],plain['glsl-shader-opts'],plain['target-trc'],plain['target-prim'],plain['target-colorspace-hint']),([],{},'auto','auto','auto'))
-    check('new user: nothing of it is loaded',lambda:'kinomate-glow' in get('script-opts'),False)
+    check('new user: nothing of it is loaded',lambda:'syncbloom-glow' in get('script-opts'),False)
     check('menu says Off',menu,(True,[0]))
     check('title of a file',title,'clip.mkv')
     choose(360); glowing(360); check('menu says 360',menu,(True,[360])); check('remembered',saved,['360'])
@@ -82,7 +82,7 @@ def again():
     mine,c._playerLauncher=c._playerLauncher,VlcPlayer; check('another player: menu greyed out',lambda:menu()[0],False); c._playerLauncher=mine
 
 def old():
-    ini=os.path.join(os.environ['HOME'],'.config','kinomate.ini')
+    ini=os.path.join(os.environ['HOME'],'.config','syncbloom.ini')
     started(); glowing(360); check('the old line: only our shader, not twice',ours,['anime-glow.glsl'])
     check('the old line: stays on, now our own setting',saved,['360']); check('the old line: menu',menu,(True,[360]))
     check('the old line: left in the settings file',lambda:'--include=' in open(ini,encoding='utf-8-sig').read(),True)

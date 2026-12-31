@@ -1,5 +1,5 @@
 # coding:utf8
-# Changed for Kinomate in 2026, see NOTICE.md. The changes are GPL-3.0, the original is Apache-2.0
+# Changed for SyncBloom in 2026, see NOTICE.md. The changes are GPL-3.0, the original is Apache-2.0
 # code needed to get customized constants for different OS
 import sys
 
@@ -28,8 +28,8 @@ NO_ALERT_OSD_WARNING_DURATION = 13.0
 MPC_OSD_POSITION = 1  # Right corner, 1 for left
 MPLAYER_OSD_LEVEL = 1
 UI_TIME_FORMAT = "[%X] "
-CONFIG_NAMES = ["kinomate.ini"]  # Own settings, so the normal Syncplay keeps its own
-DEFAULT_CONFIG_NAME = "kinomate.ini"
+CONFIG_NAMES = ["syncbloom.ini"]  # Own settings, so the normal Syncplay keeps its own
+DEFAULT_CONFIG_NAME = "syncbloom.ini"
 RECENT_CLIENT_THRESHOLD = "1.7.6"  # This and higher considered 'recent' clients (no warnings)
 MUSIC_FORMATS = [".mp3", ".m4a", ".m4p", ".wav", ".aiff", ".r", ".ogg", ".flac"] # ALL LOWER CASE!
 WARN_OLD_CLIENTS = True  # Use MOTD to inform old clients to upgrade
@@ -316,7 +316,7 @@ VLC_SLAVE_ARGS = ['--extraintf=luaintf', '--lua-intf=syncplay', '--no-quiet', '-
 VLC_SLAVE_EXTRA_ARGS = getValueForOS({
      OS_DEFAULT: ['--no-one-instance', '--no-one-instance-when-started-from-file'],
      OS_MACOS: ['--verbose=2', '--no-file-logging']})
-MPV_SUPERSEDE_IF_DUPLICATE_COMMANDS = ["set_property time-pos ", "loadfile ", "set_property title ", "change-list script-opts append osc-title=", "change-list script-opts append kinomate-glow="]
+MPV_SUPERSEDE_IF_DUPLICATE_COMMANDS = ["set_property time-pos ", "loadfile ", "set_property title ", "change-list script-opts append osc-title=", "change-list script-opts append syncbloom-glow="]
 MPV_REMOVE_BOTH_IF_DUPLICATE_COMMANDS = ["cycle pause"]
 MPLAYER_ANSWER_REGEX = r"^ANS_([a-zA-Z_-]+)=(.+)$|^(Exiting)\.\.\. \((.+)\)$"
 VLC_ANSWER_REGEX = r"(?:^(?P<command>[a-zA-Z_-]+)(?:\: )?(?P<argument>.*))"
@@ -371,7 +371,7 @@ PLAYER_CATCH_UP_LOAD_TIME = 1.5  # Seconds after loading before the position fro
 PLAYER_CATCH_UP_MAX_TIME = 30.0  # Seconds a player that was opened again gets to load the video and join the room
 STREMIO_LOCAL_SERVER = "127.0.0.1:11470"  # Address in a copied Stremio stream link, the same on every PC
 STREMIO_CHECK_INTERVAL = 2  # Seconds
-LINK_SCHEME = "kinomate"  # kinomate://play?link=... Also in scripts/install.sh, packaging/installer.iss and StremGlow
+LINK_SCHEMES = ("syncbloom", "kinomate")  # syncbloom://play?link=... The second is our old name, for older versions of StremBloom. Also in scripts/install.sh, packaging/installer.iss and StremBloom
 TRUSTABLE_WEB_PROTOCOLS = ["http", "https"]
 
 PRIVATE_FILE_FIELDS = ["path"]

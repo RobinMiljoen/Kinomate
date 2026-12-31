@@ -1,4 +1,4 @@
-# Changed for Kinomate in 2026, see NOTICE.md. The changes are GPL-3.0, the original is Apache-2.0
+# Changed for SyncBloom in 2026, see NOTICE.md. The changes are GPL-3.0, the original is Apache-2.0
 import os
 
 import syncplay.players
@@ -17,7 +17,7 @@ class PlayerFactory(object):
         return l
 
     def getPlayerPathForNewPerson(self):
-        """The player this person already uses, if we can control it. Otherwise the mpv that came with Kinomate, or the first one found."""
+        """The player this person already uses, if we can control it. Otherwise the mpv that came with SyncBloom, or the first one found."""
         for path in getDefaultPlayerPaths():
             player = self.getPlayerByPath(path)
             # MPlayer only starts together with a file, so someone who just joins a room can't use it

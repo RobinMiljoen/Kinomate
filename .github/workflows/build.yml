@@ -1,5 +1,5 @@
 name: Build
-# Changed for Kinomate: only by hand, because these packages still carry Syncplay's name
+# Changed for SyncBloom: only by hand, because these packages still carry Syncplay's name
 on: workflow_dispatch
 
 jobs:

@@ -1,4 +1,4 @@
-"""Makes the folder dist/Kinomate with the whole app in it, on Windows or Linux: python packaging/build.py
+"""Makes the folder dist/SyncBloom with the whole app in it, on Windows or Linux: python packaging/build.py
 After that, packaging/installer.iss (Inno Setup 6.5 or newer) or packaging/appimage.sh makes one file of it."""
 import importlib.metadata
 import os
@@ -11,18 +11,18 @@ import PyInstaller.__main__
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 os.chdir(ROOT)
 sys.path.insert(0, ROOT)
-from syncplay import kinomate_version
+from syncplay import syncbloom_version
 
 WINDOWS = sys.platform == "win32"
-numbers = tuple(int(number) for number in (kinomate_version + ".0.0.0").split(".")[:4])
+numbers = tuple(int(number) for number in (syncbloom_version + ".0.0.0").split(".")[:4])
 os.makedirs("build", exist_ok=True)
 with open("build/version.txt", "w", encoding="utf-8") as file:
     file.write("""VSVersionInfo(ffi=FixedFileInfo(filevers={0}, prodvers={0}), kids=[
-StringFileInfo([StringTable('040904B0', [StringStruct('ProductName', 'Kinomate'), StringStruct('FileDescription', 'Kinomate'),
+StringFileInfo([StringTable('040904B0', [StringStruct('ProductName', 'SyncBloom'), StringStruct('FileDescription', 'SyncBloom'),
 StringStruct('ProductVersion', '{1}'), StringStruct('FileVersion', '{1}'), StringStruct('LegalCopyright', 'GPL-3.0, built on Syncplay')])]),
-VarFileInfo([VarStruct('Translation', [1033, 1200])])])""".format(numbers, kinomate_version))
+VarFileInfo([VarStruct('Translation', [1033, 1200])])])""".format(numbers, syncbloom_version))
 
-arguments = ["syncplayClient.py", "--name", "Kinomate", "--windowed", "--noconfirm", "--clean",
+arguments = ["syncplayClient.py", "--name", "SyncBloom", "--windowed", "--noconfirm", "--clean",
              "--add-data", "syncplay/resources{}resources".format(os.pathsep), "--exclude-module", "tkinter"]
 # Syncplay finds these while running, so PyInstaller can't see that they are needed
 modules = ["PySide6.QtCore", "PySide6.QtGui", "PySide6.QtWidgets", "PySide6.QtNetwork", "service_identity"]
@@ -34,7 +34,7 @@ for module in modules:
 PyInstaller.__main__.run(arguments)
 
 # Everyone's licence goes along with their work
-target = os.path.join("dist", "Kinomate", "licences")
+target = os.path.join("dist", "SyncBloom", "licences")
 os.makedirs(target)
 for name in ("LICENSE", "NOTICE.md", "LICENSES/Apache-2.0.txt"):
     shutil.copy(name, target)
@@ -49,4 +49,4 @@ for package in importlib.metadata.distributions():
                 shutil.copy(source, os.path.join(target, "{}-{}".format(package.metadata["Name"], path.name)))
                 count += 1
 assert count > 5, "The licences of the packages were not found"
-print("Kinomate {} is in dist/Kinomate, with {} licence files".format(kinomate_version, count))
+print("SyncBloom {} is in dist/SyncBloom, with {} licence files".format(syncbloom_version, count))

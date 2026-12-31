@@ -3,7 +3,7 @@
 import sys,os,time,subprocess,signal,socket
 T=os.path.dirname(os.path.abspath(__file__))
 CASES=('alone','alone-paused','friend-later','friend-first','friend-paused','cut-alone','cut-friend','other-video','friend-player-closed')
-if sys.argv[1]=='far':  # Between Kinomate and the server: 60 ms each way, like a server on the internet. Without it the fault often hides
+if sys.argv[1]=='far':  # Between SyncBloom and the server: 60 ms each way, like a server on the internet. Without it the fault often hides
     from twisted.internet import reactor,protocol
     class End(protocol.Protocol):
         other=None
@@ -21,7 +21,7 @@ if len(sys.argv)<4:
     src,S=sys.argv[1:3]; runs=[]
     for i,case in enumerate(CASES):
         home=S+'/home-reconnect-'+case; os.makedirs(home+'/.config',exist_ok=True)
-        with open(home+'/.config/kinomate.ini','w',encoding='utf-8') as f: f.write('[client_settings]\nforceguiprompt = False\n[general]\nlanguage = en\ncheckforupdatesautomatically = False\n')
+        with open(home+'/.config/syncbloom.ini','w',encoding='utf-8') as f: f.write('[client_settings]\nforceguiprompt = False\n[general]\nlanguage = en\ncheckforupdatesautomatically = False\n')
         env=dict(os.environ,HOME=home,XDG_CONFIG_HOME=home+'/.config',QT_QPA_PLATFORM='offscreen',LANG='C.UTF-8',PYTHONDONTWRITEBYTECODE='1')
         with open(S+'/reconnect-'+case+'.out','w') as out: runs.append(subprocess.Popen([sys.executable,T+'/reconnect.py',src,S,str(19001+i),case],cwd=home,env=env,stdout=out,stderr=out))
     bad=0

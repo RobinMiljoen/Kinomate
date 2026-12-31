@@ -1,5 +1,5 @@
-"""Clicks through the installed Kinomate on Windows, with its own mpv and a pretend friend:
-python tests/windows.py <Kinomate.exe> <folder for pictures and logs>       Used by .github/workflows/kinomate.yml"""
+"""Clicks through the installed SyncBloom on Windows, with its own mpv and a pretend friend:
+python tests/windows.py <SyncBloom.exe> <folder for pictures and logs>       Used by .github/workflows/syncbloom.yml"""
 import glob
 import json
 import os
@@ -73,7 +73,7 @@ def friendPosition():
 
 
 def mpv(name):
-    """Ask Kinomate's mpv itself, on its own connection."""
+    """Ask SyncBloom's mpv itself, on its own connection."""
     pipes = [pipe for pipe in os.listdir("\\\\.\\pipe\\") if pipe.startswith("syncplay-mpv-")]
     if not pipes:
         return None
@@ -99,7 +99,7 @@ def window(process):
 
 
 def element(app, kind, name, seconds=8):
-    """A button or field in one of Kinomate's own windows, by the text a person sees."""
+    """A button or field in one of SyncBloom's own windows, by the text a person sees."""
     def look():
         for top in app.windows():
             for found in top.descendants(control_type=kind) + (top.descendants(control_type="CheckBox") if kind == "Button" else []):
@@ -165,7 +165,7 @@ def enter(app):
 
 
 def status(app):
-    """What Kinomate says about the video: playing or not, and the second it is at."""
+    """What SyncBloom says about the video: playing or not, and the second it is at."""
     found = re.search(r"(Playing|Paused)\D*(\d+):(\d\d)", texts(app))
     return (found[1], int(found[2]) * 60 + int(found[3])) if found else (None, -1)
 
@@ -178,13 +178,13 @@ helpers = [subprocess.Popen([sys.executable, ROOT + "/syncplayServer.py", "--por
 time.sleep(4)
 friendProcess = subprocess.Popen([sys.executable, HERE + "/friend.py", PORT, "test", OUT + "/friend.log", "Sam"], stdin=subprocess.PIPE, text=True)
 helpers.append(friendProcess)
-kinomate = None
+syncbloom = None
 try:
     os.makedirs(OUT + "/appdata/mpv", exist_ok=True)
     with open(OUT + "/appdata/mpv/mpv.conf", "w", encoding="utf-8") as file:
         file.write("ao=null\n")  # This Windows has no sound card
-    kinomate = begin("-a", "127.0.0.1:" + PORT)
-    app = window(kinomate)
+    syncbloom = begin("-a", "127.0.0.1:" + PORT)
+    app = window(syncbloom)
     join = element(app, "Button", "Join", 20)
     time.sleep(1)
     picture("1-start")
@@ -223,11 +223,11 @@ try:
     friend("play")
     time.sleep(1)
 
-    # The video is in Kinomate's own window, and that window gets the mouse and the keys
+    # The video is in SyncBloom's own window, and that window gets the mouse and the keys
     from pywinauto import keyboard, mouse
     import win32process
     ours = []
-    win32gui.EnumWindows(lambda handle, _: ours.append(handle) if win32gui.IsWindowVisible(handle) and win32gui.GetWindowText(handle).startswith("Kinomate") else None, None)
+    win32gui.EnumWindows(lambda handle, _: ours.append(handle) if win32gui.IsWindowVisible(handle) and win32gui.GetWindowText(handle).startswith("SyncBloom") else None, None)
     inside = []
     if ours:
         win32gui.EnumChildWindows(ours[0], lambda handle, _: inside.append(handle) if win32process.GetWindowThreadProcessId(handle)[1] in running("mpv.exe") else None, None)
@@ -257,7 +257,7 @@ try:
         subprocess.run(["taskkill", "/F", "/PID", str(process)], capture_output=True)
     again = element(app, "Button", "Open the video again", 8)
     picture("3-closed")
-    ok("closing the player keeps you in the room", bool(again) and kinomate.poll() is None)
+    ok("closing the player keeps you in the room", bool(again) and syncbloom.poll() is None)
     if again:
         again.invoke()
     clicked = time.time()
@@ -299,15 +299,15 @@ try:
     ok("chat arrives", "hello from Sam" in everything)
     picture("5-chat")
 
-    # Another app opens a video: Windows starts a second Kinomate, that gives the link to this one
+    # Another app opens a video: Windows starts a second SyncBloom, that gives the link to this one
     win32gui.ShowWindow(ours[0], win32con.SW_MINIMIZE)
     time.sleep(1)
     before, real = len(friendLog()), os.environ["APPDATA"]
     os.environ["APPDATA"] = OUT + "\\appdata"  # The second one must have the same settings as this one
-    os.startfile("kinomate://play?link=" + urllib.parse.quote(LINK + "0", safe=""))
+    os.startfile("syncbloom://play?link=" + urllib.parse.quote(LINK + "0", safe=""))
     os.environ["APPDATA"] = real
     ok("a link from another app opens for everyone", until(lambda: re.search(r'"You": \{[^\n]*"file": \{"name": "http://127[^\n]*4567/0"', friendLog()[before:]), 25))
-    ok("in the window that was open", until(lambda: len(running("Kinomate.exe")) == 1, 10) and kinomate.poll() is None, str(running("Kinomate.exe")))
+    ok("in the window that was open", until(lambda: len(running("SyncBloom.exe")) == 1, 10) and syncbloom.poll() is None, str(running("SyncBloom.exe")))
     ok("which is not minimized any more", until(lambda: not win32gui.IsIconic(ours[0]), 5))
     picture("5-other-app")
 
@@ -317,7 +317,7 @@ try:
     get = element(app, "Button", "Get yt-dlp", 30)
     picture("5-youtube")
     ok("a YouTube link offers to get yt-dlp", bool(get))
-    program = os.path.join(os.environ["LOCALAPPDATA"], "Kinomate", "programs", "yt-dlp.exe")
+    program = os.path.join(os.environ["LOCALAPPDATA"], "SyncBloom", "programs", "yt-dlp.exe")
     for _ in range(3):  # GitHub answers only so many questions an hour, and this address is shared with others
         if not get:
             break
@@ -329,25 +329,25 @@ try:
     ok("one click gets it, and it works", bool(works), str(works))
     ok("and the bar is gone", until(lambda: element(app, "Button", "Get yt-dlp", 1) is None, 10))
 
-    closeWindow(kinomate)
-    ended = until(lambda: kinomate.poll() is not None, 15)
-    ok("closing the window ends it without a crash", ended and kinomate.returncode == 0, "exit code %s" % kinomate.returncode)
+    closeWindow(syncbloom)
+    ended = until(lambda: syncbloom.poll() is not None, 15)
+    ok("closing the window ends it without a crash", ended and syncbloom.returncode == 0, "exit code %s" % syncbloom.returncode)
     ok("and takes mpv along", until(lambda: not running("mpv.exe"), 8))
-    settings = OUT + "/appdata/kinomate.ini"
+    settings = OUT + "/appdata/syncbloom.ini"
     ok("settings are saved", os.path.isfile(settings) and "name = You" in open(settings, encoding="utf-8-sig").read())
 
     for _ in range(3):
         began = time.time()
-        alone = subprocess.Popen([path, "--idle=yes", "--force-window=yes", "--input-ipc-server=kinomate-alone"])
-        until(lambda: "kinomate-alone" in os.listdir("\\\\.\\pipe\\"), 30)
-        print("       mpv alone, without Kinomate, needs %.1f s to start" % (time.time() - began), flush=True)
+        alone = subprocess.Popen([path, "--idle=yes", "--force-window=yes", "--input-ipc-server=syncbloom-alone"])
+        until(lambda: "syncbloom-alone" in os.listdir("\\\\.\\pipe\\"), 30)
+        print("       mpv alone, without SyncBloom, needs %.1f s to start" % (time.time() - began), flush=True)
         alone.kill()
         alone.wait()
 
     # The real server, for a moment, with a made-up name and room: is the connection encrypted?
-    room = "kinomate-test-%d" % int(time.time())
-    kinomate = begin("-a", "syncplay.pl:8997", "-n", room, "-r", room, "--no-store", OUT + "\\media\\clip2.mkv")
-    app = window(kinomate)
+    room = "syncbloom-test-%d" % int(time.time())
+    syncbloom = begin("-a", "syncplay.pl:8997", "-n", room, "-r", room, "--no-store", OUT + "\\media\\clip2.mkv")
+    app = window(syncbloom)
     if enter(app):
         time.sleep(6)
         picture("6-server")
@@ -355,21 +355,21 @@ try:
         ok("no sign of an unencrypted connection", "TLS" not in log and "encrypt" not in log.lower())
     else:
         ok("the room window opens with a file", False)
-    closeWindow(kinomate)
-    ended = until(lambda: kinomate.poll() is not None, 15)
-    ok("closes without a crash again", ended and kinomate.returncode == 0, "exit code %s" % kinomate.returncode)
+    closeWindow(syncbloom)
+    ended = until(lambda: syncbloom.poll() is not None, 15)
+    ok("closes without a crash again", ended and syncbloom.returncode == 0, "exit code %s" % syncbloom.returncode)
 
     # Someone who already uses VLC. Installed only now, so the part above was a PC without a known player.
     print(subprocess.run("choco install vlc -y --no-progress", shell=True, capture_output=True, text=True).stdout[-300:], flush=True)
     # Windows does not let a program change what opens .mkv, so the choice is tested with an ending of our own
-    with winreg.CreateKey(winreg.HKEY_CURRENT_USER, "Software\\Classes\\.kinomatetest") as key:
+    with winreg.CreateKey(winreg.HKEY_CURRENT_USER, "Software\\Classes\\.syncbloomtest") as key:
         winreg.SetValueEx(key, "", 0, winreg.REG_SZ, "VLC.mkv")
     sys.path.insert(0, ROOT)
     from syncplay.players import defaultPlayer
     from syncplay.players.playerFactory import PlayerFactory
-    defaultPlayer.ENDINGS = (".kinomatetest",)
+    defaultPlayer.ENDINGS = (".syncbloomtest",)
     vlc = PlayerFactory().getPlayerPathForNewPerson() or ""
-    ok("VLC user: Kinomate finds the VLC that opens their videos", vlc.lower().endswith("vlc.exe"), vlc)
+    ok("VLC user: SyncBloom finds the VLC that opens their videos", vlc.lower().endswith("vlc.exe"), vlc)
     real = os.environ["APPDATA"]  # VLC always uses the real folder
     if os.environ.get("GITHUB_ACTIONS") != "true":
         raise SystemExit("The VLC part changes your own VLC settings, so it only runs at GitHub")
@@ -383,8 +383,8 @@ try:
         others.stdin.write(command + "\n")
         others.stdin.flush()
 
-    kinomate = begin("-a", "127.0.0.1:" + PORT, "-n", "You", "-r", "vlc", "--player-path", vlc, OUT + "\\media\\clip2.mkv", appdata=None)
-    app = window(kinomate)
+    syncbloom = begin("-a", "127.0.0.1:" + PORT, "-n", "You", "-r", "vlc", "--player-path", vlc, OUT + "\\media\\clip2.mkv", appdata=None)
+    app = window(syncbloom)
     ok("VLC user: the room opens", enter(app))
     ok("VLC user: VLC opens", until(lambda: running("vlc.exe"), 15) and not running("mpv.exe"))
     click(app, "I'm ready")
@@ -404,20 +404,20 @@ try:
     for process in running("vlc.exe"):
         subprocess.run(["taskkill", "/F", "/PID", str(process)], capture_output=True)
     again = element(app, "Button", "Open the video again", 12)
-    ok("VLC user: closing VLC keeps you in the room", bool(again) and kinomate.poll() is None)
+    ok("VLC user: closing VLC keeps you in the room", bool(again) and syncbloom.poll() is None)
     if again:
         again.invoke()
         time.sleep(10)
         state, second = status(app)
         ok("VLC user: opening it again goes to the friend's place", state == "Paused" and 62 <= second <= 72, "%s %s" % (state, second))
     picture("8-vlc-end")
-    closeWindow(kinomate)
-    ended = until(lambda: kinomate.poll() is not None, 15)
-    ok("VLC user: closes without a crash", ended and kinomate.returncode == 0, "exit code %s" % kinomate.returncode)
-    errors = glob.glob(OUT + "/appdata*/kinomate-errors.log") + glob.glob(real + "/kinomate-errors.log")
+    closeWindow(syncbloom)
+    ended = until(lambda: syncbloom.poll() is not None, 15)
+    ok("VLC user: closes without a crash", ended and syncbloom.returncode == 0, "exit code %s" % syncbloom.returncode)
+    errors = glob.glob(OUT + "/appdata*/syncbloom-errors.log") + glob.glob(real + "/syncbloom-errors.log")
     ok("no errors were written down", not errors, open(errors[0], encoding="utf-8").read()[-3000:] if errors else "")
 finally:
-    for process in helpers + ([kinomate] if kinomate and kinomate.poll() is None else []):
+    for process in helpers + ([syncbloom] if syncbloom and syncbloom.poll() is None else []):
         process.kill()
 print("RESULT", "FAIL: %s" % bad if bad else "all right")
 sys.exit(bool(bad))

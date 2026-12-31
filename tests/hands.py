@@ -12,7 +12,7 @@ from PySide6 import QtCore,QtWidgets
 from realinput import Hands
 hands=Hands(); bad=[]; hdr=[False]; video.isHdrOn=lambda screen:hdr[0]
 load=video._loadLibrary
-def slowSocket():  # A busy PC: mpv opens its connection a bit later than Kinomate asks for it
+def slowSocket():  # A busy PC: mpv opens its connection a bit later than SyncBloom asks for it
     library=load(); real=library.mpv_set_property_string
     library.mpv_set_property_string=lambda handle,name,value: (threading.Timer(.3,real,(handle,name,value)).start(),0)[1] if name==b'input-ipc-server' else real(handle,name,value)
     return library

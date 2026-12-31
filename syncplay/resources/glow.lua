@@ -1,6 +1,6 @@
--- Part of Kinomate, GPL-3.0. The glow for normal video in mpv, with the shader anime-glow.glsl next to this file.
--- Kinomate loads this only when the glow is used, and says how bright: script-opt kinomate-glow=<nits>, 0 is off.
--- It is a script and not an mpv profile, because a profile can't name a file that is in Kinomate's own folder,
+-- Part of SyncBloom, GPL-3.0. The glow for normal video in mpv, with the shader anime-glow.glsl next to this file.
+-- SyncBloom loads this only when the glow is used, and says how bright: script-opt syncbloom-glow=<nits>, 0 is off.
+-- It is a script and not an mpv profile, because a profile can't name a file that is in SyncBloom's own folder,
 -- and because off has to give mpv back exactly the settings it had.
 local utils = require "mp.utils"
 
@@ -28,7 +28,7 @@ local function hasShader()
     return false
 end
 
-local function inOurWindow()  -- Then Kinomate says how the picture goes to the screen (video.py)
+local function inOurWindow()  -- Then SyncBloom says how the picture goes to the screen (video.py)
     return mp.get_property("current-vo") == "libmpv"
 end
 
@@ -75,12 +75,12 @@ mp.observe_property("video-params/gamma", "string", update)
 mp.observe_property("current-vo", "string", update)
 mp.observe_property("target-trc", "string", function() if inOurWindow() then update() end end)  -- To another screen
 mp.observe_property("options/script-opts", "native", function(_, options)
-    local wanted = tonumber(options["kinomate-glow"] or "0")
+    local wanted = tonumber(options["syncbloom-glow"] or "0")
     if wanted ~= nits then
         nits = wanted
         update()
     end
 end)
 
--- Kinomate does the switching, so its menu and this key always say the same
-mp.add_key_binding("ctrl+g", "kinomate-glow", function() mp.msg.info("<kinomate-glow-toggle>") end)
+-- SyncBloom does the switching, so its menu and this key always say the same
+mp.add_key_binding("ctrl+g", "syncbloom-glow", function() mp.msg.info("<syncbloom-glow-toggle>") end)

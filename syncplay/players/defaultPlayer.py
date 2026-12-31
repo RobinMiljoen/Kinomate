@@ -1,4 +1,4 @@
-# Part of Kinomate, GPL-3.0. Which program does this person use for videos?
+# Part of SyncBloom, GPL-3.0. Which program does this person use for videos?
 import configparser
 import os
 import shlex
@@ -49,7 +49,7 @@ def _fromLinux(type_):
 
 
 def getDefaultPlayerPaths():
-    """The programs that open videos on this computer, also ones that Kinomate can't control."""
+    """The programs that open videos on this computer, also ones that SyncBloom can't control."""
     if isWindows():
         paths = [_fromWindows(ending) for ending in ENDINGS]
     elif isLinux():

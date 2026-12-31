@@ -1,6 +1,6 @@
-# Part of Kinomate, GPL-3.0. Gets yt-dlp, the program that finds the video in a page of YouTube, and keeps it up to date.
+# Part of SyncBloom, GPL-3.0. Gets yt-dlp, the program that finds the video in a page of YouTube, and keeps it up to date.
 #
-# It is only for Kinomate: it goes in a folder of our own, and nothing else on the computer changes. mpv starts it by itself.
+# It is only for SyncBloom: it goes in a folder of our own, and nothing else on the computer changes. mpv starts it by itself.
 # If someone has their own yt-dlp, that one is used. The window for this is VideoProgramNote in ui/look.py.
 # Everything here except the first three can be slow, so it runs in its own thread.
 import json
@@ -22,9 +22,9 @@ MAX_START_TIME = 60  # Seconds. It unpacks itself every time, and Windows may lo
 
 def getFolder():
     if isWindows():
-        return os.path.join(os.environ["LOCALAPPDATA"], "Kinomate", "programs")  # Also in packaging/installer.iss
+        return os.path.join(os.environ["LOCALAPPDATA"], "SyncBloom", "programs")  # Also in packaging/installer.iss
     data = os.environ.get("XDG_DATA_HOME", "")
-    return os.path.join(data if os.path.isabs(data) else os.path.expanduser("~/.local/share"), "kinomate", "programs")
+    return os.path.join(data if os.path.isabs(data) else os.path.expanduser("~/.local/share"), "syncbloom", "programs")
 
 
 def getFile():
@@ -90,7 +90,7 @@ def update():
     """YouTube changes often, and then an old yt-dlp stops working. Only for the one that we put there."""
     if not os.path.isfile(getFile()):
         return
-    with os.scandir(getFolder()) as files:  # Downloads that were broken off by closing Kinomate
+    with os.scandir(getFolder()) as files:  # Downloads that were broken off by closing SyncBloom
         for file in files:
             if file.name.startswith(updater.PREFIX) and time.time() - file.stat().st_mtime > 3600:
                 os.remove(file.path)

@@ -1,4 +1,4 @@
-# Part of Kinomate, GPL-3.0. Other apps can open a video in Kinomate, with an address like kinomate://play?link=https%3A%2F%2F...
+# Part of SyncBloom, GPL-3.0. Other apps can open a video in SyncBloom, with an address like syncbloom://play?link=https%3A%2F%2F...
 # Every website can do that too, so nothing in here is trusted: the window decides what may play without a question.
 import ctypes
 import hashlib
@@ -20,14 +20,14 @@ from syncplay.vendor.Qt import QtCore, QtNetwork, QtWidgets
 MAX_LINK_LENGTH = 8000
 MAX_MESSAGE_LENGTH = 20 * MAX_LINK_LENGTH
 CONNECT_TIME = 1000  # Milliseconds
-ANSWER_TIME = 8000  # Kinomate can be busy starting
+ANSWER_TIME = 8000  # SyncBloom can be busy starting
 TAKE_OVER_TIME = 3000
 
-receiver = None  # The one of this Kinomate
+receiver = None  # The one of this SyncBloom
 
 
 class NoAnswer(Exception):
-    """Another Kinomate is open, but it does not react."""
+    """Another SyncBloom is open, but it does not react."""
 
 
 def getLink(address):
@@ -35,7 +35,7 @@ def getLink(address):
     try:
         parts = urllib.parse.urlsplit(address)
         links = urllib.parse.parse_qs(parts.query, errors="strict").get("link", [])
-        if parts.scheme != constants.LINK_SCHEME or parts.netloc != "play" or len(links) != 1:
+        if parts.scheme not in constants.LINK_SCHEMES or parts.netloc != "play" or len(links) != 1:
             return ""
         return links[0] if isGoodLink(links[0]) else ""
     except ValueError:
@@ -47,15 +47,15 @@ def isGoodLink(link):
 
 
 def getMeetingPlace(iniPath):
-    """Where Kinomate listens. Every settings file has its own, so a test never ends up in the real one."""
-    name = "kinomate-" + hashlib.sha256(os.path.realpath(iniPath).encode("utf-8", "surrogateescape")).hexdigest()[:16]
+    """Where SyncBloom listens. Every settings file has its own, so a test never ends up in the real one."""
+    name = "syncbloom-" + hashlib.sha256(os.path.realpath(iniPath).encode("utf-8", "surrogateescape")).hexdigest()[:16]
     if isWindows():
         return name
     return os.path.join(QStandardPaths.writableLocation(QStandardPaths.RuntimeLocation), name)
 
 
-def sendToOpenKinomate(place, link, token):
-    """False if no Kinomate is open."""
+def sendToOpenSyncBloom(place, link, token):
+    """False if no SyncBloom is open."""
     connection = QtNetwork.QLocalSocket()
     connection.connectToServer(place)
     if not connection.waitForConnected(CONNECT_TIME):
@@ -79,7 +79,7 @@ def bringToFront(token):
 
 
 class LinkReceiver(QtCore.QObject):
-    """Takes links from a second Kinomate that was started with one, and keeps the last until the window can use it."""
+    """Takes links from a second SyncBloom that was started with one, and keeps the last until the window can use it."""
 
     def __init__(self, place):
         super().__init__()
@@ -90,13 +90,13 @@ class LinkReceiver(QtCore.QObject):
         self._server.setSocketOptions(QtNetwork.QLocalServer.UserAccessOption)
         self._server.newConnection.connect(self._welcome)
         self._lock = QLockFile(place + ".lock" if os.path.isabs(place) else os.path.join(QtCore.QDir.tempPath(), place + ".lock"))
-        self._lock.setStaleLockTime(0)  # Only the lock of a Kinomate that is gone does not count
+        self._lock.setStaleLockTime(0)  # Only the lock of a SyncBloom that is gone does not count
         self._takeOver = QtCore.QTimer(self)
         self._takeOver.setInterval(TAKE_OVER_TIME)
         self._takeOver.timeout.connect(self.listen)
 
     def listen(self):
-        """False if another Kinomate already does. Then we take over when that one closes."""
+        """False if another SyncBloom already does. Then we take over when that one closes."""
         if not self._lock.tryLock(0):
             self._takeOver.start()
             return False
@@ -156,17 +156,17 @@ class LinkReceiver(QtCore.QObject):
 
 
 def start(iniPath, address, token):
-    """Gives the link in our address to the Kinomate that is open: True, and we can stop. Otherwise it is for us."""
+    """Gives the link in our address to the SyncBloom that is open: True, and we can stop. Otherwise it is for us."""
     global receiver
     place = getMeetingPlace(iniPath)
     link = None if address is None else getLink(address)
-    if link is not None and sendToOpenKinomate(place, link, token):
+    if link is not None and sendToOpenSyncBloom(place, link, token):
         return True
     receiver = LinkReceiver(place)
     if not receiver.listen() and link is not None:
         for _ in range(20):  # Two links at the same moment: the other one was just faster, but may not listen yet
             time.sleep(0.1)
-            if sendToOpenKinomate(place, link, token):
+            if sendToOpenSyncBloom(place, link, token):
                 receiver.close()
                 return True
     if link is not None:
@@ -175,13 +175,13 @@ def start(iniPath, address, token):
 
 
 def registerAppImage():
-    """An AppImage installs nothing, so it has to tell the computer itself that our addresses are for Kinomate."""
+    """An AppImage installs nothing, so it has to tell the computer itself that our addresses are for SyncBloom."""
     image = None if isWindows() else getOwnFile()
     if not image:
         return
     folder = os.path.join(os.environ.get("XDG_DATA_HOME") or os.path.expanduser("~/.local/share"), "applications")
-    kind = "x-scheme-handler/{};".format(constants.LINK_SCHEME)
-    installed = os.path.join(folder, "kinomate.desktop")  # Made by scripts/install.sh
+    kind = "".join("x-scheme-handler/{};".format(scheme) for scheme in constants.LINK_SCHEMES)
+    installed = os.path.join(folder, "syncbloom.desktop")  # Made by scripts/install.sh
     if os.path.isfile(installed):
         with open(installed, encoding="utf-8") as file:
             if kind in file.read():
@@ -190,8 +190,11 @@ def registerAppImage():
     for sign in '\\"`$':
         path = path.replace(sign, "\\" + sign)
     path = path.replace("\\", "\\\\").replace("%", "%%")
-    text = '[Desktop Entry]\nType=Application\nName=Kinomate\nExec="{}" %u\nNoDisplay=true\nMimeType={}\n'.format(path, kind)
-    own = os.path.join(folder, "kinomate-link.desktop")
+    oldLink = os.path.join(folder, "kinomate-link.desktop")  # Our old name. Or there are two apps for the same links
+    if os.path.isfile(oldLink):
+        os.remove(oldLink)
+    text = '[Desktop Entry]\nType=Application\nName=SyncBloom\nExec="{}" %u\nNoDisplay=true\nMimeType={}\n'.format(path, kind)
+    own = os.path.join(folder, "syncbloom-link.desktop")
     if os.path.isfile(own):
         with open(own, encoding="utf-8") as file:
             if file.read() == text:

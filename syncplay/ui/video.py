@@ -1,4 +1,4 @@
-# Part of Kinomate, GPL-3.0. Shows mpv inside the room window.
+# Part of SyncBloom, GPL-3.0. Shows mpv inside the room window.
 #
 # mpv.py talks to mpv the same way as when mpv has its own window. Only the picture, the mouse and the keys go through here.
 # Linux: mpv's library draws into a part of our window (a window of another program can't be put in ours on Wayland).
@@ -141,7 +141,7 @@ class LibraryPlayer(object):
             if lines:
                 self._check(self.library.mpv_set_option_string(self.handle, b"include", file.name.encode()), ", ".join(lines))
             self._check(self.library.mpv_initialize(self.handle), "start")
-            # The person's own mpv.conf was read just now. What Kinomate needs goes on top of that.
+            # The person's own mpv.conf was read just now. What SyncBloom needs goes on top of that.
             for name, value in dict(arguments, vo="libmpv").items():
                 if name not in ("scripts", "include", "input-ipc-server") and not any(line.startswith(name + "-") for line in lines):
                     self._check(self.library.mpv_set_property_string(self.handle, name.encode(), str(value).encode()), name)
@@ -452,9 +452,9 @@ class Video(QtWidgets.QStackedWidget):
             return
         if isPaused:
             self.awake = None
-            QtDBus.QDBusConnection.disconnectFromBus("kinomate-awake")  # That also ends the request
+            QtDBus.QDBusConnection.disconnectFromBus("syncbloom-awake")  # That also ends the request
         else:
-            self.awake = QtDBus.QDBusConnection.connectToBus(QtDBus.QDBusConnection.SessionBus, "kinomate-awake")
+            self.awake = QtDBus.QDBusConnection.connectToBus(QtDBus.QDBusConnection.SessionBus, "syncbloom-awake")
             request = QtDBus.QDBusMessage.createMethodCall("org.freedesktop.ScreenSaver", "/org/freedesktop/ScreenSaver", "org.freedesktop.ScreenSaver", "Inhibit")
-            request.setArguments(["Kinomate", "Watching a video"])
+            request.setArguments(["SyncBloom", "Watching a video"])
             self.awake.asyncCall(request)

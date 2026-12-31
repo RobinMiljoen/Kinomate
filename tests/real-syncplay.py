@@ -1,4 +1,4 @@
-# One of two real programs in the same room: the original Syncplay (sam) and Kinomate (robin). Started by real-syncplay.sh.
+# One of two real programs in the same room: the original Syncplay (sam) and SyncBloom (robin). Started by real-syncplay.sh.
 import sys,os,time
 src,port,name,out,V=sys.argv[1:6]; sys.path.insert(0,src); new=name=='robin'
 sys.argv=['syncplay','-a','127.0.0.1:'+port,'-n',name,'-r','room','--player-path','/usr/bin/mpv','--no-store',V+'/clip.mkv','--','--vo=null','--ao=null']
@@ -24,7 +24,7 @@ def bar(): st('QUESTION: %s %r'%(gui.linkFrame.isVisible(),gui.linkLabel.text())
 for t in (10,13,15,18,24,27,30,36,39,45): at(t,st)
 at(8,lambda:c.changeReadyState(True))
 if new:
-    at(14,lambda:c.sendChat('hello from Kinomate')); at(29,lambda:(bar(),gui.grab().save(out+'.png'))); at(33,lambda:gui.linkAlwaysButton.click()); at(38,lambda:c._player.setPaused(True)); at(44,bar); at(46,lambda:gui.playLink(U+'1')); at(51,st)
+    at(14,lambda:c.sendChat('hello from SyncBloom')); at(29,lambda:(bar(),gui.grab().save(out+'.png'))); at(33,lambda:gui.linkAlwaysButton.click()); at(38,lambda:c._player.setPaused(True)); at(44,bar); at(46,lambda:gui.playLink(U+'1')); at(51,st)
 else:
     at(11,lambda:c._player.setPaused(False)); at(14.3,lambda:c.sendChat('hello from Syncplay')); at(16,lambda:c._player.setPosition(80)); at(19,lambda:share(U+'0')); at(25,lambda:c._player.setPaused(False)); at(26.5,lambda:share(X)); at(28.5,lambda:c._player.setPaused(False)); at(41,lambda:share(X+'?ep=2')); at(51,st)
 def end():

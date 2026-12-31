@@ -1,4 +1,4 @@
-# Changed for Kinomate in 2026, see NOTICE.md. The changes are GPL-3.0, the original is Apache-2.0
+# Changed for SyncBloom in 2026, see NOTICE.md. The changes are GPL-3.0, the original is Apache-2.0
 
 import argparse
 import ast
@@ -369,6 +369,11 @@ class ConfigurationGetter(object):
             if os.path.isfile(os.path.join(path, name)):
                 return os.path.join(path, name)
 
+    def _takeOverOldSettings(self):
+        from syncplay import oldname
+        folders = [utils.findWorkingDir(), os.path.dirname(self._expandConfigPath(xdg=False)), os.path.dirname(self._expandConfigPath())]
+        oldname.takeOverSettings(dict.fromkeys(folders))
+
     def _getConfigurationFilePath(self):
         configFile = self._checkForPortableFile()
         if configFile:
@@ -495,6 +500,7 @@ class ConfigurationGetter(object):
         return loadedPaths
 
     def getConfiguration(self):
+        self._takeOverOldSettings()
         iniPath = self._getConfigurationFilePath()
         self._parseConfigFile(iniPath)
         #
@@ -540,7 +546,7 @@ class ConfigurationGetter(object):
                     raise ImportError("Failed to identify compatible version of PySide.")
                 if QCoreApplication.instance() is None:
                     self.app = QtWidgets.QApplication(sys.argv)
-                    self.app.setDesktopFileName("kinomate")
+                    self.app.setDesktopFileName("syncbloom")
                     if isWindows():
                         try:
                             from syncplay.vendor import darkdetect
@@ -591,14 +597,14 @@ class ConfigurationGetter(object):
             if openlink.start(iniPath, address, token):
                 sys.exit()
         except openlink.NoAnswer:
-            QtWidgets.QMessageBox.warning(None, "Kinomate", getMessage("outsidelink-noanswer-error"))
+            QtWidgets.QMessageBox.warning(None, "SyncBloom", getMessage("outsidelink-noanswer-error"))
             sys.exit(1)
         except OSError as e:
-            QtWidgets.QMessageBox.warning(None, "Kinomate", getMessage("outsidelink-register-error").format(e))
+            QtWidgets.QMessageBox.warning(None, "SyncBloom", getMessage("outsidelink-register-error").format(e))
         try:
             openlink.registerAppImage()
         except (OSError, subprocess.SubprocessError) as e:
-            QtWidgets.QMessageBox.warning(None, "Kinomate", getMessage("outsidelink-register-error").format(e))
+            QtWidgets.QMessageBox.warning(None, "SyncBloom", getMessage("outsidelink-register-error").format(e))
 
     def getDarkPalette(self, QtGui):
         # Based on https://gist.github.com/lschmierer/443b8e21ad93e2a2d7eb#gistcomment-3503395

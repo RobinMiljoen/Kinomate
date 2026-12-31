@@ -1,4 +1,4 @@
-# Part of Kinomate, GPL-3.0. Looks for a new version of Kinomate, downloads it and installs it.
+# Part of SyncBloom, GPL-3.0. Looks for a new version of SyncBloom, downloads it and installs it.
 #
 # There is no window in here, that is UpdateNote in ui/look.py. Everything here can be slow, so it runs in its own thread.
 import collections
@@ -15,19 +15,19 @@ import time
 import urllib.parse
 import urllib.request
 
-from syncplay import kinomate_version
+from syncplay import syncbloom_version
 from syncplay.utils import isWindows
 
-API = "https://api.github.com/repos/RobinMiljoen/Kinomate/releases/latest"
-DOWNLOADS = "https://github.com/RobinMiljoen/Kinomate/releases/download"
-PAGE = "https://github.com/RobinMiljoen/Kinomate/releases/latest"
+API = "https://api.github.com/repos/RobinMiljoen/SyncBloom-Syncplay/releases/latest"
+DOWNLOADS = "https://github.com/RobinMiljoen/SyncBloom-Syncplay/releases/download"
+PAGE = "https://github.com/RobinMiljoen/SyncBloom-Syncplay/releases/latest"
 # Nothing else is ever asked, also not when GitHub sends us on. The last two are where GitHub keeps the files
 ORIGINS = ("https://api.github.com", "https://github.com", "https://release-assets.githubusercontent.com", "https://objects.githubusercontent.com")
 TIMEOUT = 15  # Seconds without any answer
 MAX_ANSWER, MAX_ANSWER_TIME = 2000000, 30  # Bytes and seconds
 MAX_SIZE, MAX_TIME = 400000000, 3600  # The same for the new version itself
-PREFIX = ".kinomate-update-"
-CLOSING = "Kinomate-is-closing"  # The same name is in packaging/installer.iss
+PREFIX = ".syncbloom-update-"
+CLOSING = "SyncBloom-is-closing"  # The same name is in packaging/installer.iss
 
 Release = collections.namedtuple("Release", "version file size digest")
 
@@ -44,7 +44,7 @@ class UpdateError(Exception):
 def checkOrigin(url):
     parts = urllib.parse.urlsplit(url)
     if "{}://{}".format(parts.scheme, parts.netloc) not in ORIGINS:
-        raise OSError("Kinomate does not get updates from {}".format(parts.netloc))
+        raise OSError("SyncBloom does not get updates from {}".format(parts.netloc))
 
 
 class OnlyOurOrigins(urllib.request.HTTPRedirectHandler):
@@ -69,7 +69,7 @@ def read(url, limit, seconds, write):
     checkOrigin(url)
     opener = urllib.request.build_opener(urllib.request.HTTPSHandler(context=getCertificates()), OnlyOurOrigins())
     count, end = 0, time.monotonic() + seconds
-    with opener.open(urllib.request.Request(url, headers={"User-Agent": "Kinomate"}), timeout=TIMEOUT) as answer:
+    with opener.open(urllib.request.Request(url, headers={"User-Agent": "SyncBloom"}), timeout=TIMEOUT) as answer:
         while True:
             piece = answer.read1(65536)
             if not piece:
@@ -91,7 +91,7 @@ def getNumbers(version):
 
 
 def getOwnFile():
-    """The file that an update replaces: the AppImage, or the installed Kinomate.exe. None if there is nothing we may replace."""
+    """The file that an update replaces: the AppImage, or the installed SyncBloom.exe. None if there is nothing we may replace."""
     if not getattr(sys, "frozen", ""):
         return None
     program = os.path.realpath(sys.executable)
@@ -109,7 +109,7 @@ def getDownloadFolder(own):
 
 
 def removeLeftovers():
-    """Downloads that were broken off by closing Kinomate, and on Windows the installer of the last update."""
+    """Downloads that were broken off by closing SyncBloom, and on Windows the installer of the last update."""
     own = getOwnFile()
     if own is None:
         return
@@ -120,16 +120,16 @@ def removeLeftovers():
 
 
 def getNewest():
-    """The release that is newer than this Kinomate, or None. An error if there is no answer, or an odd one."""
+    """The release that is newer than this SyncBloom, or None. An error if there is no answer, or an odd one."""
     data = bytearray()
     read(API, MAX_ANSWER, MAX_ANSWER_TIME, data.extend)
     release = json.loads(data.decode("utf-8"))
     tag = release.get("tag_name") if isinstance(release, dict) else None
     if not isinstance(tag, str) or not re.fullmatch(r"v[0-9]{1,6}(\.[0-9]{1,6}){0,3}", tag):
         raise ValueError("GitHub gave an odd answer")
-    if release.get("draft") or release.get("prerelease") or getNumbers(tag[1:]) <= getNumbers(kinomate_version):
+    if release.get("draft") or release.get("prerelease") or getNumbers(tag[1:]) <= getNumbers(syncbloom_version):
         return None
-    name = "Kinomate-Setup.exe" if isWindows() else "Kinomate-Linux.AppImage"
+    name = "SyncBloom-Setup.exe" if isWindows() else "SyncBloom-Linux.AppImage"
     files = release.get("assets")
     for file in files if isinstance(files, list) else ():
         if isinstance(file, dict) and file.get("name") == name:
@@ -138,7 +138,7 @@ def getNewest():
 
 
 def install(release, progress):
-    """Download the new version, check it, put it in place and start it. After this, Kinomate has to close."""
+    """Download the new version, check it, put it in place and start it. After this, SyncBloom has to close."""
     own = getOwnFile()
     checkRelease(release)
     try:
@@ -190,7 +190,7 @@ def download(url, release, file, progress):
 
 
 def getCleanEnvironment():
-    """Without what PyInstaller and AppImage set for this Kinomate, or the new one takes itself for a part of the old one."""
+    """Without what PyInstaller and AppImage set for this SyncBloom, or the new one takes itself for a part of the old one."""
     return {name: value for name, value in os.environ.items()
             if not name.startswith("_PYI_") and name not in ("APPIMAGE", "APPDIR", "ARGV0", "OWD")}
 
@@ -208,7 +208,7 @@ def replaceAndStart(path, own):
 
 
 def startInstaller(path):
-    """The installer waits until this Kinomate is closed, and starts the new one. See packaging/installer.iss."""
+    """The installer waits until this SyncBloom is closed, and starts the new one. See packaging/installer.iss."""
     import ctypes
     kernel = ctypes.WinDLL("kernel32", use_last_error=True)
     if not kernel.CreateMutexW(None, False, CLOSING):  # Never closed: Windows does that when we really are gone

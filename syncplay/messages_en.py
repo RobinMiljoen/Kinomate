@@ -1,5 +1,5 @@
 # coding:utf8
-# Changed for Kinomate in 2026, see NOTICE.md. The changes are GPL-3.0, the original is Apache-2.0
+# Changed for SyncBloom in 2026, see NOTICE.md. The changes are GPL-3.0, the original is Apache-2.0
 
 """English dictionary"""
 
@@ -28,7 +28,7 @@ en = {
     "friend-link-cut-notification": "The link of {} is too long to come along. Ask them to put it in the chat of another app, and paste it here.",
     "stremio-closed-error": "Stremio is not open on this PC, and this video comes from Stremio. Open Stremio, then the video starts by itself.",
     "video-program-missing-error": "Videos from this site need yt-dlp, a free program that is not on this PC: https://github.com/yt-dlp/yt-dlp",
-    "video-program-note": "Videos from this site need yt-dlp, a free program. Kinomate can get it from its makers. It is only for Kinomate.",
+    "video-program-note": "Videos from this site need yt-dlp, a free program. SyncBloom can get it from its makers. It is only for SyncBloom.",
     "video-program-get-label": "Get yt-dlp",
     "video-program-later-label": "Not now",
     "video-program-progress-note": "Getting yt-dlp: {}%",  # Number
@@ -45,20 +45,20 @@ en = {
     "player-closed-note": "You closed the video. You are still in the room.",
     "not-connected-note": "Not connected. Trying again...",
     "new-version-menu-label": "Check for updates",
-    "new-version-note": "Kinomate {} is out.",  # Version
+    "new-version-note": "SyncBloom {} is out.",  # Version
     "new-version-update-label": "Update",
     "new-version-later-label": "Later",
     "new-version-close-label": "Close",
     "new-version-page-label": "Open the download page",
     "new-version-looking-note": "Looking for a new version...",
     "new-version-none-note": "You have the newest version, {}.",  # Version
-    "new-version-progress-note": "Downloading Kinomate {}: {}%. After that, Kinomate closes and opens again.",  # Version, number
+    "new-version-progress-note": "Downloading SyncBloom {}: {}%. After that, SyncBloom closes and opens again.",  # Version, number
     "new-version-check-error": "Could not check for a new version. Try again later, or look at the download page.",
     "new-version-broken-error": "The download stopped halfway. Nothing was changed, you can try again.",
-    "new-version-wrong-error": "The download is not what it should be, so Kinomate did not install it. You can get Kinomate {} from the download page.",  # Version
-    "new-version-folder-error": "Kinomate can't save the new version in the folder it is in. You can get Kinomate {} from the download page.",  # Version
-    "new-version-start-error": "Kinomate {} is downloaded, but could not be started. Close Kinomate and open it again, or get it from the download page.",  # Version
-    "new-version-other-error": "The update did not work. You can get Kinomate {} from the download page.",  # Version
+    "new-version-wrong-error": "The download is not what it should be, so SyncBloom did not install it. You can get SyncBloom {} from the download page.",  # Version
+    "new-version-folder-error": "SyncBloom can't save the new version in the folder it is in. You can get SyncBloom {} from the download page.",  # Version
+    "new-version-start-error": "SyncBloom {} is downloaded, but could not be started. Close SyncBloom and open it again, or get it from the download page.",  # Version
+    "new-version-other-error": "The update did not work. You can get SyncBloom {} from the download page.",  # Version
     "new-version-log-error": "Checking for a new version, or updating, did not work: {} {}",  # Kind of error, error
     "ready-button-label": "I'm ready",
     "not-ready-button-label": "I'm not ready",
@@ -91,8 +91,8 @@ en = {
     "start-settings-label": "Settings",
     "start-no-player": "mpv was not found on this computer. Install it, or choose another player in Settings.",
     "openvideo-button-label": "Open file",
-    "kinomate-about-text": "Built on Syncplay, copyright &copy; 2012&ndash;2026 Syncplay, Apache License 2.0. Not made by the people of Syncplay. Kinomate itself is free under the GPL&nbsp;3.0, without any warranty.",
-    "kinomate-contact-label": "Kinomate is built on Syncplay, but not made by its people. Report a problem at <a href=\"https://github.com/RobinMiljoen/Kinomate/issues\"><nobr>Kinomate on GitHub</nobr></a>, not at Syncplay. Do not use it to send sensitive information.",
+    "syncbloom-about-text": "Built on Syncplay, copyright &copy; 2012&ndash;2026 Syncplay, Apache License 2.0. Not made by the people of Syncplay. SyncBloom itself is free under the GPL&nbsp;3.0, without any warranty.",
+    "syncbloom-contact-label": "SyncBloom is built on Syncplay, but not made by its people. Report a problem at <a href=\"https://github.com/RobinMiljoen/SyncBloom-Syncplay/issues\"><nobr>SyncBloom on GitHub</nobr></a>, not at Syncplay. Do not use it to send sensitive information.",
     "opened-media-notification": "{} opened {}",  # User, video
     "wants-to-open-notification": "{} wants to open {}. Click Play in the Syncplay window.",  # User, video
     "media-stremio-description": "a Stremio video",
@@ -105,9 +105,9 @@ en = {
     "openlink-ignore-button-label": "No",
     "openlink-otherapp": "Another app",
     "outsidelink-wrong-error": "Another app wanted to open something that is not a link to a video. It was not opened.",
-    "outsidelink-nogui-error": "Links from other apps only work in the window of Kinomate.",
-    "outsidelink-noanswer-error": "Kinomate is open, but it does not react, so the video was not opened. Close Kinomate and try again.",
-    "outsidelink-register-error": "Other apps can't open videos in Kinomate, because this computer could not be told about it: {}",  # Error
+    "outsidelink-nogui-error": "Links from other apps only work in the window of SyncBloom.",
+    "outsidelink-noanswer-error": "SyncBloom is open, but it does not react, so the video was not opened. Close SyncBloom and try again.",
+    "outsidelink-register-error": "Other apps can't open videos in SyncBloom, because this computer could not be told about it: {}",  # Error
     "pastelink-button-label": "Paste",
     "pastelink-tooltip": "Play the link you copied for everyone, for example 'Copy stream link' in Stremio.",
     "pastelink-nolink-error": "You have not copied a link yet. It starts with http:// or https://.",

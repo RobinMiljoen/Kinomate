@@ -1,4 +1,4 @@
-name: Kinomate
+name: SyncBloom
 # After every change: makes the downloads for Windows and Linux, and tries both on a clean computer. They are under Artifacts of a run.
 # A tag like v0.4 also puts them in a new release, but only when all tests are fine. The tag must be the version in syncplay/__init__.py.
 on:
@@ -6,10 +6,10 @@ on:
   push:
     branches: [main, windows]
     tags: ['v*']
-    paths: ['syncplay/**', 'syncplayClient.py', 'packaging/**', 'tests/**', '.github/workflows/kinomate.yml']
+    paths: ['syncplay/**', 'syncplayClient.py', 'packaging/**', 'tests/**', '.github/workflows/syncbloom.yml']
 
 concurrency:
-  group: kinomate-${{ github.ref }}
+  group: syncbloom-${{ github.ref }}
   cancel-in-progress: true
 
 permissions:
@@ -30,7 +30,7 @@ jobs:
       - run: python packaging/build.py
       - name: Make the installer
         run: |
-          $ver = python -c "from syncplay import kinomate_version as v; print(v)"
+          $ver = python -c "from syncplay import syncbloom_version as v; print(v)"
           & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" /Qp /DAppVersion=$ver packaging\installer.iss
           if ($LASTEXITCODE) { exit 1 }
           Get-ChildItem dist\*.exe | Select-Object Name, Length
@@ -62,18 +62,23 @@ jobs:
           $p = Start-Process $setup -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART',"/LOG=$pwd\install.log" -Wait -PassThru
           Write-Output "installer exit code $($p.ExitCode)"
           if ($p.ExitCode) { Get-Content install.log -Tail 40; exit 1 }
-          Get-ChildItem "$env:LOCALAPPDATA\Programs\Kinomate","$env:LOCALAPPDATA\Programs\Kinomate\mpv" | Select-Object Name, Length
+          Get-ChildItem "$env:LOCALAPPDATA\Programs\SyncBloom","$env:LOCALAPPDATA\Programs\SyncBloom\mpv" | Select-Object Name, Length
       - name: Test the installed app
-        run: python tests/windows.py "$env:LOCALAPPDATA\Programs\Kinomate\Kinomate.exe" out
+        run: python tests/windows.py "$env:LOCALAPPDATA\Programs\SyncBloom\SyncBloom.exe" out
       - name: Update it like the Update button does
-        run: python tests/windows-update.py (Get-ChildItem *-Setup.exe).FullName "$env:LOCALAPPDATA\Programs\Kinomate"
+        run: python tests/windows-update.py (Get-ChildItem *-Setup.exe).FullName "$env:LOCALAPPDATA\Programs\SyncBloom"
       - name: Remove it again
         if: always()
         run: |
-          Start-Process "$env:LOCALAPPDATA\Programs\Kinomate\unins000.exe" -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES' -Wait
+          Start-Process "$env:LOCALAPPDATA\Programs\SyncBloom\unins000.exe" -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES' -Wait
           Start-Sleep 3
-          if (Test-Path "$env:LOCALAPPDATA\Programs\Kinomate\Kinomate.exe") { Write-Output 'FAIL still there'; exit 1 } else { Write-Output 'ok   removed' }
-          if (Test-Path "$env:LOCALAPPDATA\Kinomate\programs") { Write-Output 'FAIL yt-dlp is still there'; exit 1 } else { Write-Output 'ok   yt-dlp removed too' }
+          if (Test-Path "$env:LOCALAPPDATA\Programs\SyncBloom\SyncBloom.exe") { Write-Output 'FAIL still there'; exit 1 } else { Write-Output 'ok   removed' }
+          if (Test-Path "$env:LOCALAPPDATA\SyncBloom\programs") { Write-Output 'FAIL yt-dlp is still there'; exit 1 } else { Write-Output 'ok   yt-dlp removed too' }
+      - name: Update from the last version with our old name, Kinomate 0.7
+        run: |
+          curl.exe -sSfL -o "$env:RUNNER_TEMP\old.exe" https://github.com/RobinMiljoen/SyncBloom-Syncplay/releases/download/v0.7/Kinomate-Setup.exe
+          if ($LASTEXITCODE) { exit 1 }
+          python tests/windows-oldname.py "$env:RUNNER_TEMP\old.exe" (Get-ChildItem *-Setup.exe).FullName
       - uses: actions/upload-artifact@v6
         if: always()
         with:
@@ -103,7 +108,7 @@ jobs:
       - uses: actions/upload-artifact@v6
         with:
           name: linux
-          path: dist/Kinomate-Linux.AppImage
+          path: dist/SyncBloom-Linux.AppImage
           if-no-files-found: error
 
   linux-test:
@@ -123,12 +128,12 @@ jobs:
         with:
           name: linux
       - run: |
-          chmod +x Kinomate-Linux.AppImage
-          python tests/appimage.py Kinomate-Linux.AppImage
+          chmod +x SyncBloom-Linux.AppImage
+          python tests/appimage.py SyncBloom-Linux.AppImage
       - name: With a screen, and with the video in the window
         run: |
           sudo apt-get install -yq --no-install-recommends libmpv2 xvfb xauth libgl1-mesa-dri libegl1 libxcb-cursor0
-          QT_QPA_PLATFORM=xcb xvfb-run -a -s "-screen 0 1280x800x24" python tests/appimage.py Kinomate-Linux.AppImage inside
+          QT_QPA_PLATFORM=xcb xvfb-run -a -s "-screen 0 1280x800x24" python tests/appimage.py SyncBloom-Linux.AppImage inside
 
   release:
     if: startsWith(github.ref, 'refs/tags/v')
@@ -146,6 +151,9 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ github.ref_name }}
         run: |
-          version=$(python3 -c "import re; print(re.search(r\"kinomate_version = '(.+?)'\", open('syncplay/__init__.py').read())[1])")
+          version=$(python3 -c "import re; print(re.search(r\"syncbloom_version = '(.+?)'\", open('syncplay/__init__.py').read())[1])")
           [ "v$version" = "$TAG" ] || { echo "The tag is $TAG, but the version is $version"; exit 1; }
-          gh release create "$TAG" files/windows/Kinomate-Setup.exe files/linux/Kinomate-Linux.AppImage --verify-tag --title "Kinomate $version" --notes-file packaging/release-notes.md
+          # The Update button of Kinomate 0.5 to 0.7, our old name, looks for these two names. They are the same files
+          cp files/windows/SyncBloom-Setup.exe files/windows/Kinomate-Setup.exe
+          cp files/linux/SyncBloom-Linux.AppImage files/linux/Kinomate-Linux.AppImage
+          gh release create "$TAG" files/windows/SyncBloom-Setup.exe files/linux/SyncBloom-Linux.AppImage files/windows/Kinomate-Setup.exe files/linux/Kinomate-Linux.AppImage --verify-tag --title "SyncBloom $version" --notes-file packaging/release-notes.md

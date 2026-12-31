@@ -1,4 +1,4 @@
-# Part of Kinomate, GPL-3.0. The setting of the glow for normal video. syncplay/resources/glow.lua does it in mpv.
+# Part of SyncBloom, GPL-3.0. The setting of the glow for normal video. syncplay/resources/glow.lua does it in mpv.
 import os
 
 from syncplay import constants

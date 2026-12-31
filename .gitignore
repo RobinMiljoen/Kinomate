@@ -17,12 +17,12 @@ dist.7z
 __pycache__
 
 # Personal settings, never in the project
-kinomate.ini
-.kinomate
+syncbloom.ini
+.syncbloom
 syncplay.ini
 .syncplay
 *.bundle
-kinomate.ini*
+syncbloom.ini*
 syncplay.ini*
 
 # Logs: can hold IP addresses, links and what was watched

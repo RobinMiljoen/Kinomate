@@ -1,4 +1,4 @@
-# Part of Kinomate, GPL-3.0. The look of the start window and the room window.
+# Part of SyncBloom, GPL-3.0. The look of the start window and the room window.
 #
 # Syncplay's own code still makes every button, list and menu, and still does the work. This file only gives them
 # another place: what you need all the time is in the room window, the rest is in the menu and in two extra windows.
@@ -618,7 +618,7 @@ class VideoProgramNote(object):
 
 
 class UpdateNote(object):
-    """The bar about a new version of Kinomate. The work is done in updater.py, and only after a click on Update."""
+    """The bar about a new version of SyncBloom. The work is done in updater.py, and only after a click on Update."""
 
     def __init__(self, window, makeNote):
         self.window = window
@@ -682,7 +682,7 @@ class UpdateNote(object):
         elif release:
             self.show(getMessage("new-version-note").format(release.version), "update" if updater.getOwnFile() else "page", "later")
         elif self.asked:
-            self.show(getMessage("new-version-none-note").format(updater.kinomate_version), None, "close")
+            self.show(getMessage("new-version-none-note").format(updater.syncbloom_version), None, "close")
 
     def update(self):
         from twisted.internet import reactor
@@ -716,7 +716,7 @@ class StartWindow(QtWidgets.QWidget):
         self.setObjectName("start")
         self.setAttribute(Qt.WA_StyledBackground)
         self.setStyleSheet(getStyle(getColours()))
-        self.setWindowTitle("Kinomate")
+        self.setWindowTitle("SyncBloom")
         self.setWindowIcon(settings.windowIcon())
         layout = QtWidgets.QVBoxLayout(self)
         layout.setContentsMargins(16, 16, 16, 16)

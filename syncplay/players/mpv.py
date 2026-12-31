@@ -1,5 +1,5 @@
 # coding:utf8
-# Changed for Kinomate in 2026, see NOTICE.md. The changes are GPL-3.0, the original is Apache-2.0
+# Changed for SyncBloom in 2026, see NOTICE.md. The changes are GPL-3.0, the original is Apache-2.0
 import os
 import random
 import re
@@ -474,16 +474,16 @@ class MpvPlayer(BasePlayer):
             glow.rememberGlow(self._client, nits)  # The older way was found: from now on it is our own setting
         if not nits and not self._client.glowBeforeOff:
             return  # Not used: mpv stays exactly as without it
-        self._listener.sendLine(["change-list", "script-opts", "append", "kinomate-glow={}".format(nits)])
+        self._listener.sendLine(["change-list", "script-opts", "append", "syncbloom-glow={}".format(nits)])
         if not self._glowLoaded:
             self._glowLoaded = True
             self._listener.sendLine(["load-script", findResourcePath("glow.lua")])
 
     def _handleUnknownLine(self, line):
         self.mpvErrorCheck(line)
-        if line.strip() == "<kinomate-glow-toggle>":  # Exactly this, so a chat message can't do it
+        if line.strip() == "<syncbloom-glow-toggle>":  # Exactly this, so a chat message can't do it
             self.reactor.callFromThread(glow.toggleGlow, self._client)
-        if line.strip() == "<kinomate-write>":
+        if line.strip() == "<syncbloom-write>":
             self.reactor.callFromThread(self._client.ui.writeMessage)
         if "<chat>" in line:
             line = line.replace(constants.MPV_INPUT_BACKSLASH_SUBSTITUTE_CHARACTER, "\\")

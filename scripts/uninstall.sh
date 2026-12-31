@@ -1,7 +1,7 @@
 #!/bin/bash
-# Takes Kinomate out of the app menu. This folder and your settings (~/.config/kinomate.ini, ~/.config/Kinomate) stay.
+# Takes SyncBloom out of the app menu. This folder and your settings (~/.config/syncbloom.ini, ~/.config/SyncBloom) stay.
 set -euo pipefail
 data=${XDG_DATA_HOME:-$HOME/.local/share}
-rm -rfv "$data/kinomate/programs"  # yt-dlp, if someone let Kinomate get it
-rm -fv "$data/applications/kinomate.desktop" "$data/applications/kinomate-link.desktop" "$data"/icons/hicolor/*/apps/kinomate.png
+rm -rfv "$data/syncbloom/programs"  # yt-dlp, if someone let SyncBloom get it
+rm -fv "$data/applications/syncbloom.desktop" "$data/applications/syncbloom-link.desktop" "$data"/icons/hicolor/*/apps/syncbloom.png
 update-desktop-database "$data/applications" || echo "Could not update the list of apps, that needs update-desktop-database."
