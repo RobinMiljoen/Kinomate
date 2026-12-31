@@ -351,10 +351,11 @@ try:
     picture("7-vlc")
     state, second = status(app)
     ok("VLC user: plays along", state == "Playing" and second >= 3, "%s %s" % (state, second))
-    tell("seek 60")
-    time.sleep(5)
-    state, second = status(app)
-    ok("VLC user: follows a jump", state == "Playing" and 62 <= second <= 68, "%s %s" % (state, second))
+    for place in (120, 10, 60):  # More than once: VLC was sometimes too slow, and then pulled everyone back
+        tell("seek %d" % place)
+        time.sleep(5)
+        state, second = status(app)
+        ok("VLC user: follows a jump to %d" % place, state == "Playing" and place + 2 <= second <= place + 8, "%s %s" % (state, second))
     tell("pause")
     ok("VLC user: follows a pause", until(lambda: status(app)[0] == "Paused", 6))
     for process in running("vlc.exe"):

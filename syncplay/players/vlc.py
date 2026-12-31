@@ -108,6 +108,7 @@ class VLCClientFactory(ReconnectingClientFactory):
 
 class VlcPlayer(BasePlayer):
     speedSupported = True
+    _jump = None  # Where to, since when, and if VLC was asked a second time
     customOpenDialog = False
     chatOSDSupported = False
     alertOSDSupported = True
@@ -230,7 +231,27 @@ class VlcPlayer(BasePlayer):
 
     def setPosition(self, value):
         self._lastVLCPositionUpdate = time.time()
+        self._position = value
+        self._jump = (value, time.time(), False)
         self._listener.sendLine("set-position: {}".format(value).replace(".", self.radixChar))
+
+    def _getPositionAfterJump(self, position):
+        """VLC goes on telling its old place until a jump is done. Passed on, that would pull the whole room back."""
+        if self._jump is None:
+            return position
+        target, began, askedAgain = self._jump
+        elapsed = time.time() - began
+        if target - constants.VLC_JUMP_MARGIN <= position <= target + elapsed + constants.VLC_JUMP_MARGIN or elapsed > constants.VLC_JUMP_TIME:
+            self._jump = None
+            return position
+        expected = target if self._paused else target + elapsed
+        if self._duration:
+            expected = min(expected, self._duration)
+        if elapsed > constants.VLC_JUMP_TIME / 2 and not askedAgain:
+            self._jump = (target, began, True)
+            self._client.ui.showDebugMessage("VLC is still at {}, asking again for {}".format(position, expected))
+            self._listener.sendLine("set-position: {}".format(expected).replace(".", self.radixChar))
+        return expected
 
     def setPaused(self, value):
         self._paused = value
@@ -328,7 +349,10 @@ class VlcPlayer(BasePlayer):
                 self.setPaused(True)
             self._pausedAsk.set()
         elif name == "position":
-            newPosition = float(value.replace(",", ".")) if (value != "no-input" and not self._filechanged) else self._client.getGlobalPosition()
+            if value != "no-input" and not self._filechanged:
+                newPosition = self._getPositionAfterJump(float(value.replace(",", ".")))
+            else:
+                newPosition = self._client.getGlobalPosition()
             if newPosition == self._previousPosition and newPosition != self._duration and self._paused is False:
                 self._client.ui.showDebugMessage(
                     "Not considering position {} duplicate as new time because of VLC time precision bug".format(

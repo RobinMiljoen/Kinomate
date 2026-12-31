@@ -18,6 +18,7 @@ The full texts and links Syncplay gives for these are in `syncplay/resources/thi
 ## What we changed in Syncplay (2026)
 Every changed Python file says so at the top. The exact changes: `git diff 993232a`.
 - `client.py`, `constants.py`: stay in the room without a player, catch up with the room, calmer messages, safe handling of links, own settings file
+- `players/vlc.py`: after a jump, VLC's old place is no longer passed on to the room
 - `players/mpv.py`, `players/vlc.py`, `python_mpv_jsonipc.py`: closing the player no longer closes the app, no freeze
 - `clientManager.py`: closes the windows in order at the end, no crash
 - `ui/gui.py`, `ui/GuiConfiguration.py`, `ui/ConfigurationGetter.py`: the new buttons and the link bar, own name

@@ -11,6 +11,7 @@ python "$T/names.py" "$S/proto" || F=1
 python "$T/catchup.py" "$S/proto" || F=1
 python "$T/player.py" "$S/proto" || F=1
 python "$T/links.py" "$S/proto" || F=1
+python "$T/vlc.py" "$S/proto" || F=1
 for m in "" updates page; do python "$T/update.py" "$R" $m || F=1; done
 for m in join settings close; do mkdir -p "$S/start-$m/.config"; (cd "$S/start-$m" && HOME=$PWD XDG_CONFIG_HOME=$PWD/.config python "$T/start.py" "$S/proto" "$S/start-$m" $m > out.txt 2>&1) & done; wait
 cat "$S"/start-*/out.txt; grep -qE "FAIL|Timeout|Traceback" "$S"/start-*/out.txt && F=1; [ "$(cat "$S"/start-*/out.txt | grep -c "^ok")" = 9 ] || { echo "FAIL not every start window test ran"; F=1; }
