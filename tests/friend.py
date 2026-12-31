@@ -1,7 +1,7 @@
 # Pretend friend: speaks Syncplay's protocol, keeps "watching", logs what the room does to them.
 import socket,json,time,sys,threading
 port,room,log=int(sys.argv[1]),sys.argv[2],open(sys.argv[3],'w',buffering=1); me=sys.argv[4] if len(sys.argv)>4 else "friend"
-t0=time.time(); pos=0.0; paused=True; last=time.time(); cignore=0
+t0=time.time(); pos=float(sys.argv[5]) if len(sys.argv)>5 else 0.0; paused=sys.argv[6:]!=['playing']; last=time.time(); cignore=0
 def L(*a): print('%6.2f'%(time.time()-t0),*a,file=log)
 s=socket.create_connection(('127.0.0.1',port)); f=s.makefile('r')
 lock=threading.Lock()

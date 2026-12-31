@@ -125,6 +125,7 @@ class SyncplayClient(object):
         self._lastCatchUp = None
         self._catchUpMatches = 0
         self._roomPlaystateKnown = False
+        self.reconnecting = False
         self._linksFromUser = set()
         self._linkWaitingForStremio = None
         self._config = config
@@ -347,8 +348,9 @@ class SyncplayClient(object):
             ):
                 pauseChange = self._toggleReady(pauseChange, paused)
 
-        if self._lastGlobalUpdate:
+        if self._lastGlobalUpdate or self._lastPlayerUpdate:  # Also without a connection: the position above is new too
             self._lastPlayerUpdate = time.time()
+        if self._lastGlobalUpdate:
             if (pauseChange or seeked) and self._protocol:
                 if self.recentlyRewound() or self._recentlyAdvanced():
                     self._protocol.sendState(self._globalPosition, self.getPlayerPaused(), False, None, True)
@@ -563,6 +565,9 @@ class SyncplayClient(object):
         madeChangeOnPlayer = False
         if not paused:
             position += messageAge
+        if self.reconnecting and setBy is None and not doSeek and position < constants.SEEK_THRESHOLD:
+            # Everyone was gone, so the server made the room anew and does not know the place. Our answer tells it
+            position, paused = self.getPlayerPosition(), self.getPlayerPaused()
         if self._player:
             madeChangeOnPlayer = self._changePlayerStateAccordingToGlobalState(position, paused, doSeek, setBy)
         elif self._playerWasClosed:
@@ -2326,7 +2331,9 @@ class SyncplayPlaylist():
             self._ui.showDebugMessage("Restoring playlist on reconnect...")
             files = self._playlist.copy()
             self._client._protocol.setPlaylist(files)
-            self._client._protocol.setPlaylistIndex(self._playlistIndex)
+            # The server sends the index back to us too. With another video open, that would open the old one at 0:00
+            if not self._client.userlist.currentUser.file or not self._notPlayingCurrentIndex():
+                self._client._protocol.setPlaylistIndex(self._playlistIndex)
             return
         self.queuedIndexFilename = None
         self._client.playlistMayNeedRestoring = False

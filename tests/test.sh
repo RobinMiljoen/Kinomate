@@ -19,7 +19,8 @@ python "$T/web.py" & P="$P $!"; sleep 1.5; W=$H
 bash "$T/run-one.sh" driver.py "$S/proto" 18973 closing & W="$W $!"; bash "$T/run-one.sh" driver.py "$S/proto" 18974 stress & W="$W $!"
 bash "$T/run-one.sh" msgs.py "$S/stock" 18975 messages-original & W="$W $!"; bash "$T/run-one.sh" msgs.py "$S/proto" 18976 messages-new & W="$W $!"
 bash "$T/run-one.sh" window.py "$S/proto" 18977 window & W="$W $!"
-wait $W; L=''; x=18980
+python "$T/reconnect.py" "$S/proto" "$S" > "$S/reconnect.txt" & R2=$!
+wait $W; wait $R2 || F=1; cat "$S/reconnect.txt"; L=''; x=18980
 for h in file list file-unknown file-cut list-unknown paste dead stremio-closed; do H=$S/home-late-$h; mkdir -p "$H/.config"; printf '[client_settings]\nforceguiprompt = False\n[general]\nlanguage = en\ncheckforupdatesautomatically = False\n' > "$H/.config/kinomate.ini"
 (cd "$H"; HOME=$H XDG_CONFIG_HOME=$H/.config QT_QPA_PLATFORM=offscreen timeout 40 python "$T/late.py" "$S/proto" /usr/bin/mpv $x "$S/late-$h" "$S/media" $h > "$S/late-$h.out" 2>&1; echo "late-$h exit $?" > "$S/late-$h.code") & L="$L $!"; x=$((x+1)); done; wait $L
 cut -c8- "$S"/late-*.log | grep -E "^(ok|FAIL)"; [ "$(cat "$S"/late-*.log | grep -c "RESULT all right")" = 8 ] || { echo "FAIL joining late"; F=1; }

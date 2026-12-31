@@ -30,7 +30,7 @@ It needs mpv or VLC, from your package manager (the Flatpak versions can't be co
 - **Links are easy.** In Stremio: right-click a source, copy the stream link, click Paste. Or type a link. It opens for everyone, paused at the start. A Stremio link needs Stremio open on every PC.
 - **A link from an unknown site asks first,** in one bar with the name of the site: Play, Always allow this site, or No. Links from sites you trust, and from Stremio itself, open right away.
 - **Calmer messages on the video.** "X paused" only when someone really paused, warnings once instead of several times a second, and "Sam opened a Stremio video" instead of a long link.
-- **Fixed:** a freeze of up to two minutes when mpv stops, and a badly written link that made everyone in the room lose the connection again and again.
+- **Fixed:** the video jumping to 0:00 after the connection was gone for a moment, a freeze of up to two minutes when mpv stops, and a badly written link that made everyone in the room lose the connection again and again.
 
 ## Ideas for later
 - A Start a party button, where one person chooses what everyone watches (Syncplay's managed rooms can already do this)

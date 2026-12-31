@@ -23,6 +23,7 @@ Every changed Python file says so at the top. The exact changes: `git diff 99323
 - `ui/gui.py`, `ui/GuiConfiguration.py`, `ui/ConfigurationGetter.py`: the new buttons and the link bar, own name, no check for Syncplay updates
 - `client.py`: shows and opens a link of a friend that is not in the shared playlist, joins a friend instead of starting again, says when Stremio is closed
 - `players/mpv.py`: play or a jump right after opening a link no longer pulls everyone back to 0:00
+- `client.py`: after a lost connection nobody goes back to 0:00. The idea for the check in `updateGlobalState` is from [pull request 837](https://github.com/Syncplay/syncplay/pull/837) for Syncplay, by soredake (Apache-2.0)
 - `players/mpv.py`: also, a folder called mpv is no longer taken for the player, and finding mpv on Windows
 - `players/playerFactory.py`: starts with the player someone already uses
 - `players/mplayer.py`: no longer takes Windows Media Player for MPlayer
