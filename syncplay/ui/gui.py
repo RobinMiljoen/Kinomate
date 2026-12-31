@@ -1404,6 +1404,9 @@ class MainWindow(QtWidgets.QMainWindow):
         elif self._syncplayClient._player:
             self._syncplayClient._player.writeMessage()
 
+    def videoProgramIsMissing(self, link):
+        self.look.videoProgram.ask(link)
+
     def stopWriting(self):
         if self.look.hasVideo and self._syncplayClient._player:
             self.look.video.takeKeys()

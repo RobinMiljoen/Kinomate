@@ -40,7 +40,7 @@ try:
 except:
     pass
 
-from syncplay import utils, constants, version
+from syncplay import utils, constants, version, videoprogram
 from syncplay.constants import PRIVACY_SENDHASHED_MODE, PRIVACY_DONTSEND_MODE, \
     PRIVACY_HIDDENFILENAME
 from syncplay.messages import getMissingStrings, getMessage, isNoOSDMessage
@@ -791,6 +791,12 @@ class SyncplayClient(object):
             self.establishRewindDoubleCheck()
             self.lastRewindTime = time.time()
             self.autoplayCheck()
+
+    def openWithVideoProgram(self, link):
+        """yt-dlp is there now. Open the link that needed it, if nothing else was opened in the meantime."""
+        if self._player and self._player.isStillMissing(link):
+            self._player.lookForVideoProgram()
+            self.openFile(link, resetPosition=not self.userlist.isFileOpenInRoom(link))
 
     def _isStremioClosed(self, link):
         """A Stremio link comes from the Stremio on this PC. If that is closed, the player would just stay empty."""
@@ -1929,6 +1935,12 @@ class UiManager(object):
     def getVideo(self):
         """The place for the video in our own window, if there is one."""
         return self.__ui.getVideo() if hasattr(self.__ui, "getVideo") else None
+
+    def videoProgramIsMissing(self, link):
+        if hasattr(self.__ui, "videoProgramIsMissing") and videoprogram.isPossible():
+            self.__ui.videoProgramIsMissing(link)
+        else:
+            self.showErrorMessage(getMessage("video-program-missing-error"))
 
     def writeMessage(self):
         self.__ui.writeMessage()

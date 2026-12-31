@@ -1,8 +1,8 @@
 # The way a person uses it: a real mouse and keyboard, on an invisible screen. screen.sh <folder> python hands.py <source> <port> <out>
-import sys,os,time,socket,threading
+import sys,os,time,socket,threading,json,hashlib
 src,port,out=sys.argv[1:4]; sys.path[:0]=[src,os.path.dirname(os.path.abspath(__file__))]
 sys.argv=['syncplay','-a','127.0.0.1:'+port,'-n','robin','-r','room','--player-path','/usr/bin/mpv','--no-store','--','--ao=null','--script-opts=ytdl_hook-ytdl_path=/nowhere/yt-dlp','--script-opts-append=hands=a b#c']
-from syncplay import ui,constants; from syncplay.ui import video; from syncplay.ui.ConfigurationGetter import ConfigurationGetter
+from syncplay import ui,constants,updater,videoprogram; from syncplay.ui import video; from syncplay.ui.ConfigurationGetter import ConfigurationGetter
 ConfigurationGetter._forceGuiPrompt=lambda self:None; constants.STREMIO_LOCAL_SERVER='127.0.0.1:21470'
 cfg=ConfigurationGetter().getConfiguration()
 from syncplay.client import SyncplayClient
@@ -74,14 +74,20 @@ def fullEnter_(): ok('in full screen you write in the video itself','ss' in gui.
 import http.server
 class Page(http.server.BaseHTTPRequestHandler):  # Stands in for a site like YouTube: a page, not a video
     def log_message(self,*a): pass
-    def do_GET(self): self.send_response(200); self.end_headers(); self.wfile.write(b'<html>'+b'a page '*3000)
-site=http.server.ThreadingHTTPServer(('127.0.0.1',0),Page); site.daemon_threads=True; threading.Thread(target=site.serve_forever,daemon=True).start()
+    def do_GET(self):  # And for the makers of yt-dlp
+        self.send_response(200); self.end_headers(); name='yt-dlp_linux'
+        self.wfile.write(json.dumps(dict(tag_name='2099.01.02',assets=[dict(name=name,size=len(PROGRAM),digest='sha256:'+hashlib.sha256(PROGRAM).hexdigest())])).encode() if self.path=='/latest' else PROGRAM if self.path.endswith(name) else b'<html>'+b'a page '*3000)
+PROGRAM=b'''#!/bin/sh
+case "$*" in *--version*) echo 2099.01.02;; *) echo '{"id":"a","title":"A film","url":"%s","ext":"mkv","protocol":"http","extractor":"test","extractor_key":"Test"}';; esac
+'''%LINK.encode()
+site=http.server.ThreadingHTTPServer(('127.0.0.1',0),Page); site.daemon_threads=True; HERE='http://127.0.0.1:%d'%site.server_port; videoprogram.API,videoprogram.DOWNLOADS=HERE+'/latest',HERE+'/files'; updater.ORIGINS=(HERE,); os.environ['PATH']='/usr/bin:/bin'; threading.Thread(target=site.serve_forever,daemon=True).start()
 def page(): constants.DEFAULT_TRUSTED_DOMAINS.append('127.0.0.1'); c.openNewVideo('http://127.0.0.1:%d/watch'%site.server_port)
-def page_(): said=gui.chatBox.toPlainText(); ok('a page without yt-dlp says what is missing','need yt-dlp' in said and 'Failed to recognize' not in said,said[-160:]); c.openNewVideo(LINK)
+def page_(): said=gui.chatBox.toPlainText(); ok('a page without yt-dlp offers to get it',gui.look.videoProgram.frame.isVisible() and 'Failed to recognize' not in said,said[-160:]); click(gui.look.videoProgram.getButton)
+def got(): ok('one click gets it, and the video opens by itself',P('path').endswith('/watch') and P('duration')>50 and not gui.look.videoProgram.frame.isVisible(),(P('path'),P('duration'),gui.look.videoProgram.label.text()))
 def stuck(): c.openNewVideo('http://127.0.0.1:%d/film.mkv'%silent.getsockname()[1])
 def stuck_(): ok('it says that the link is loading',gui.nowStatus.text()=='Loading...',gui.nowStatus.text()); before.append(gui.look.video.picture.player); gui.videoAction.trigger()
 def end(): old=before[-1]; ok('moving the video while a link does not answer closes the old mpv',old.handle is None and not old.ending.is_alive() and not gui.look.hasVideo); gui.close()
-steps=[(3,join),(3.5,f11),(4.5,f11_),(5.5,paste),(9,space),(10.5,f),(11.5,f_),(12.5,ready),(13,pause),(13.7,chat),(14.2,type_),(15,said),(16,wiggle),(17.5,dead),(18.2,dead_),(19,double),(20,double_),(21,other),(22,other_),(22.6,other__),(23.3,button),(23.8,button_),(25,wheel),(26,wheel_),(27,wheel__),(27.3,enter),(27.8,enter_),(28.3,escape),(28.8,fullEnter),(29.8,fullEnter_),(30.6,page),(33,page_),(35.5,stuck),(36.5,stuck_),(40.5,end)]
+steps=[(3,join),(3.5,f11),(4.5,f11_),(5.5,paste),(9,space),(10.5,f),(11.5,f_),(12.5,ready),(13,pause),(13.7,chat),(14.2,type_),(15,said),(16,wiggle),(17.5,dead),(18.2,dead_),(19,double),(20,double_),(21,other),(22,other_),(22.6,other__),(23.3,button),(23.8,button_),(25,wheel),(26,wheel_),(27,wheel__),(27.3,enter),(27.8,enter_),(28.3,escape),(28.8,fullEnter),(29.8,fullEnter_),(30.6,page),(33,page_),(37,got),(37.5,stuck),(38.5,stuck_),(42.5,end)]
 for when,step in steps:
     def run(step=step):
         try: step()
@@ -89,4 +95,4 @@ for when,step in steps:
             import traceback; bad.append('error'); print('FAIL hands:',step.__name__,traceback.format_exc(),flush=True)
     reactor.callLater(when,run)
 def picture(): import subprocess; subprocess.Popen(['spectacle','-b','-n','-f','-o',out+'.png'],stderr=subprocess.DEVNULL)
-reactor.callLater(23.7,picture); reactor.callLater(47,lambda:os._exit(3)); c.start(cfg['host'],cfg['port']); gui.destroyWindows(); print('RESULT','FAIL' if bad else 'all right',flush=True)
+reactor.callLater(23.7,picture); reactor.callLater(49,lambda:os._exit(3)); c.start(cfg['host'],cfg['port']); gui.destroyWindows(); print('RESULT','FAIL' if bad else 'all right',flush=True)

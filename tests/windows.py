@@ -298,6 +298,24 @@ try:
     ok("chat arrives", "hello from Sam" in everything)
     picture("5-chat")
 
+    # YouTube: one click gets yt-dlp from its makers, for real. The video itself is not tested, YouTube often refuses computers like this one
+    clipboard("https://www.youtube.com/watch?v=aqz-KE-bpKQ")
+    click(app, "Paste")
+    get = element(app, "Button", "Get yt-dlp", 30)
+    picture("5-youtube")
+    ok("a YouTube link offers to get yt-dlp", bool(get))
+    program = os.path.join(os.environ["LOCALAPPDATA"], "Kinomate", "programs", "yt-dlp.exe")
+    for _ in range(3):  # GitHub answers only so many questions an hour, and this address is shared with others
+        if not get:
+            break
+        get.invoke()
+        if until(lambda: os.path.isfile(program), 90):
+            break
+        get = element(app, "Button", "Get yt-dlp", 20)
+    works = os.path.isfile(program) and subprocess.run([program, "--ignore-config", "--version"], capture_output=True, text=True).stdout.strip()
+    ok("one click gets it, and it works", bool(works), str(works))
+    ok("and the bar is gone", until(lambda: element(app, "Button", "Get yt-dlp", 1) is None, 10))
+
     closeWindow(kinomate)
     ended = until(lambda: kinomate.poll() is not None, 15)
     ok("closing the window ends it without a crash", ended and kinomate.returncode == 0, "exit code %s" % kinomate.returncode)

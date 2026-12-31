@@ -10,7 +10,7 @@ import subprocess
 import threading
 import ast
 
-from syncplay import constants
+from syncplay import constants, videoprogram
 from syncplay.players import glow
 from syncplay.messages import getMessage
 from syncplay.players.basePlayer import BasePlayer
@@ -135,7 +135,7 @@ class MpvPlayer(BasePlayer):
             self._isProgramMissing = True  # Not an error yet: mpv also says this for a link that it can play without
 
         if "Failed to recognize file format." in line and self._isProgramMissing and isVideoSite(self._openingPath):
-            self._client.ui.showErrorMessage(getMessage("video-program-missing-error"))
+            self.reactor.callFromThread(self._client.ui.videoProgramIsMissing, self._openingPath)
         elif constants and any(errormsg in line for errormsg in constants.MPV_ERROR_MESSAGES_TO_REPEAT):
             self._client.ui.showErrorMessage(line)
 
@@ -396,6 +396,13 @@ class MpvPlayer(BasePlayer):
                  "${?metadata/by-key/title:${media-title}}${!metadata/by-key/title:" + name + "}}")
         self._setProperty("title", title)
         self._listener.sendLine(["change-list", "script-opts", "append", "osc-title=" + title])
+
+    def isStillMissing(self, link):
+        return not self.fileLoaded and self._openingPath == link
+
+    def lookForVideoProgram(self):
+        """mpv remembers that it was not there, until this setting changes. Without a folder it looks in all the usual ones."""
+        self._listener.sendLine(["change-list", "script-opts", "append", "ytdl_hook-ytdl_path=yt-dlp"])
 
     def writeMessage(self):
         """The line for messages in the video itself."""
@@ -660,6 +667,7 @@ class MpvPlayer(BasePlayer):
             # trying to parse something like
             # "\x1b[?1l\x1b>ANS_filename=blah.mkv". Work around this by
             # unsetting TERM.
+            videoprogram.letPlayerFindIt()
             env = os.environ.copy()
             if 'TERM' in env:
                 del env['TERM']

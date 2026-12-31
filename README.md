@@ -31,7 +31,7 @@ It needs mpv or VLC, from your package manager (the Flatpak versions can't be co
 - **Closing the player keeps you in the room.** The Open the video again button brings it back at the place where your friends are.
 - **Joining late works.** The link a friend is watching opens at their place, also when they use the normal Syncplay and opened it without the shared playlist. If Stremio is closed on your PC, Kinomate says so and starts the video when you open it.
 - **Links are easy.** In Stremio: right-click a source, copy the stream link, click Paste. Or type a link. It opens for everyone, paused at the start. A Stremio link needs Stremio open on every PC.
-- **YouTube works too,** if [yt-dlp](https://github.com/yt-dlp/yt-dlp) is on every PC. It does not come with Kinomate.
+- **YouTube works too.** The first time, one click gets [yt-dlp](https://github.com/yt-dlp/yt-dlp), the free program that is needed for it. It is only for Kinomate, in its own folder, and it is kept up to date. Everyone who watches along needs it.
 - **A link from an unknown site asks first,** in one bar with the name of the site: Play, Always allow this site, or No. Links from sites you trust, and from Stremio itself, open right away.
 - **Calmer messages on the video.** "X paused" only when someone really paused, warnings once instead of several times a second, and "Sam opened a Stremio video" instead of a long link.
 - **Updates with one click.** When there is a new version, a bar in the window says so. Click Update: Kinomate downloads it from this page, checks that it is the right file, and opens again. Nothing happens before that click.

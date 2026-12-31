@@ -140,15 +140,14 @@ def getNewest():
 def install(release, progress):
     """Download the new version, check it, put it in place and start it. After this, Kinomate has to close."""
     own = getOwnFile()
-    if not isinstance(release.size, int) or not 0 < release.size <= MAX_SIZE or not re.fullmatch(r"sha256:[0-9a-f]{64}", str(release.digest)):
-        raise UpdateError("new-version-wrong-error", "size {}, digest {}".format(release.size, release.digest))
+    checkRelease(release)
     try:
         handle, path = tempfile.mkstemp(prefix=PREFIX, suffix=".exe" if isWindows() else "", dir=getDownloadFolder(own))
     except OSError as error:
         raise UpdateError("new-version-folder-error", error) from error
     try:
         with os.fdopen(handle, "wb") as file:
-            download(release, file, progress)
+            download("{}/v{}/{}".format(DOWNLOADS, release.version, release.file), release, file, progress)
         if isWindows():
             startInstaller(path)
         else:
@@ -159,7 +158,12 @@ def install(release, progress):
         raise
 
 
-def download(release, file, progress):
+def checkRelease(release):
+    if not isinstance(release.size, int) or not 0 < release.size <= MAX_SIZE or not re.fullmatch(r"sha256:[0-9a-f]{64}", str(release.digest)):
+        raise UpdateError("new-version-wrong-error", "size {}, digest {}".format(release.size, release.digest))
+
+
+def download(url, release, file, progress):
     checksum, shown = hashlib.sha256(), None
 
     def write(piece):
@@ -172,7 +176,7 @@ def download(release, file, progress):
             progress(percent)
 
     try:
-        read("{}/v{}/{}".format(DOWNLOADS, release.version, release.file), release.size, MAX_TIME, write)
+        read(url, release.size, MAX_TIME, write)
         file.flush()
         os.fsync(file.fileno())
     except ValueError as error:

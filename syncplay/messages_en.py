@@ -28,6 +28,12 @@ en = {
     "friend-link-cut-notification": "The link of {} is too long to come along. Ask them to put it in the chat of another app, and paste it here.",
     "stremio-closed-error": "Stremio is not open on this PC, and this video comes from Stremio. Open Stremio, then the video starts by itself.",
     "video-program-missing-error": "Videos from this site need yt-dlp, a free program that is not on this PC: https://github.com/yt-dlp/yt-dlp",
+    "video-program-note": "Videos from this site need yt-dlp, a free program. Kinomate can get it from its makers. It is only for Kinomate.",
+    "video-program-get-label": "Get yt-dlp",
+    "video-program-later-label": "Not now",
+    "video-program-progress-note": "Getting yt-dlp: {}%",  # Number
+    "video-program-again-note": "yt-dlp could not be downloaded or started. Nothing was changed, you can try again.",
+    "video-program-log-error": "Getting or updating yt-dlp did not work: {} {}",  # Kind of error, error
     "link-wrong-error": "That is not a link that can be played. It starts with http:// or https://.",
     "linkinput-hint": "Link to a video",
     "chatinput-hint": "Message",

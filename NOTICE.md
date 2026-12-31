@@ -36,7 +36,7 @@ Every changed Python file says so at the top. The exact changes: `git diff 99323
 - Syncplay's logo is replaced by ours in every image of the app: `icon.ico`, `icon.icns`, `syncplay.png`, `syncplayAbout*.png`, `iina-bkg.png` and `hicolor/`. The file names stayed
 - `README.md` is new, `LICENSE` moved to `LICENSES/Apache-2.0.txt`, `.github/workflows/build.yml` only runs by hand
 
-New and ours, GPL-3.0: `syncplay/ui/look.py` (the look of the windows), `syncplay/ui/video.py` (the video inside the window), `syncplay/updater.py` (new versions), `syncplay/players/defaultPlayer.py`, `packaging/`, `syncplay/resources/look-arrow.png`, `syncplay/players/glow.py`, `syncplay/resources/glow.lua`, `syncplay/resources/anime-glow.glsl` (the glow shader, our own, from [StremGlow](https://github.com/RobinMiljoen/StremGlow)), `scripts/`, `tests/`, `mpv/`, `icon/`.
+New and ours, GPL-3.0: `syncplay/ui/look.py` (the look of the windows), `syncplay/ui/video.py` (the video inside the window), `syncplay/updater.py` (new versions), `syncplay/videoprogram.py` (gets yt-dlp, which is not part of Kinomate, when someone asks for it), `syncplay/players/defaultPlayer.py`, `packaging/`, `syncplay/resources/look-arrow.png`, `syncplay/players/glow.py`, `syncplay/resources/glow.lua`, `syncplay/resources/anime-glow.glsl` (the glow shader, our own, from [StremGlow](https://github.com/RobinMiljoen/StremGlow)), `scripts/`, `tests/`, `mpv/`, `icon/`.
 
 ## Used, but not in this repository
 | Project | Licence |

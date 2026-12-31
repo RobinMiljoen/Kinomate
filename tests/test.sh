@@ -5,13 +5,14 @@
 T=$(cd "$(dirname "$0")" && pwd); R=$(dirname "$T"); export S=$(mktemp -d /tmp/kinomate-test-XXXXXX); mkdir "$S/media" "$S/stock" "$S/proto"; export PYTHONDONTWRITEBYTECODE=1
 git -C "$R" archive 993232a | tar -x -C "$S/stock" || exit 1  # Syncplay 1.7.6
 cp -r "$R/syncplay" "$R/syncplayClient.py" "$S/proto/"
-sed -i "s|^API = .*|API = 'https://127.0.0.1:9'|" "$S/proto/syncplay/updater.py"  # No test asks GitHub, that allows 60 questions an hour
+sed -i "s|^API = .*|API = 'https://127.0.0.1:9'|" "$S/proto/syncplay/updater.py" "$S/proto/syncplay/videoprogram.py"  # No test asks GitHub, that allows 60 questions an hour
 F=0
 python "$T/names.py" "$S/proto" || F=1
 python "$T/catchup.py" "$S/proto" || F=1
 python "$T/player.py" "$S/proto" || F=1
 python "$T/links.py" "$S/proto" || F=1
 python "$T/vlc.py" "$S/proto" || F=1
+python "$T/videoprogram.py" "$S/proto" || F=1
 for m in "" updates page; do python "$T/update.py" "$R" $m || F=1; done
 for m in join settings close; do mkdir -p "$S/start-$m/.config"; (cd "$S/start-$m" && HOME=$PWD XDG_CONFIG_HOME=$PWD/.config python "$T/start.py" "$S/proto" "$S/start-$m" $m > out.txt 2>&1) & done; wait
 cat "$S"/start-*/out.txt; grep -qE "FAIL|Timeout|Traceback" "$S"/start-*/out.txt && F=1; [ "$(cat "$S"/start-*/out.txt | grep -c "^ok")" = 9 ] || { echo "FAIL not every start window test ran"; F=1; }
@@ -32,7 +33,7 @@ for h in wayland x11 hdr; do sed "s/inside:/inside, $h:/" "$S/inside-$h/out" | g
 I=''; for h in wayland x11; do H=$S/hands-$h; mkdir -p "$H/.config"; printf '[client_settings]\nforceguiprompt = False\n[general]\nlanguage = en\ncheckforupdatesautomatically = False\n' > "$H/.config/kinomate.ini"
 python "$S/stock/syncplayServer.py" --port $x --ipv4-only > /dev/null 2>&1 & P="$P $!"
 (sleep 1; cd "$H"; HOME=$H XDG_CONFIG_HOME=$H/.config OLDSCREEN=$([ $h = x11 ] && echo 1) bash "$T/screen.sh" "$H" python "$T/hands.py" "$S/proto" $x "$H/picture") & I="$I $!"; x=$((x+1)); done; wait $I
-for h in wayland x11; do sed "s/hands:/hands, $h:/" "$S/hands-$h/out" | grep -E "^(ok|FAIL)|Traceback"; grep -q "RESULT all right" "$S/hands-$h/out" && [ "$(cat "$S/hands-$h/code")" = 0 ] && [ "$(grep -c "^ok" "$S/hands-$h/out")" = 27 ] && ! grep -qE "Traceback|Unhandled|mpv did not" "$S/hands-$h/out" || { echo "FAIL hands, $h: see $S/hands-$h/out"; F=1; }; done
+for h in wayland x11; do sed "s/hands:/hands, $h:/" "$S/hands-$h/out" | grep -E "^(ok|FAIL)|Traceback"; grep -q "RESULT all right" "$S/hands-$h/out" && [ "$(cat "$S/hands-$h/code")" = 0 ] && [ "$(grep -c "^ok" "$S/hands-$h/out")" = 28 ] && ! grep -qE "Traceback|Unhandled|mpv did not" "$S/hands-$h/out" || { echo "FAIL hands, $h: see $S/hands-$h/out"; F=1; }; done
 else echo "NOT TESTED: the video inside the window, that needs kwin_wayland and spectacle"; fi
 wait $R2 || F=1; cat "$S/reconnect.txt"
 L=''; x=18980

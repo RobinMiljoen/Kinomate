@@ -73,6 +73,7 @@ jobs:
           Start-Process "$env:LOCALAPPDATA\Programs\Kinomate\unins000.exe" -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES' -Wait
           Start-Sleep 3
           if (Test-Path "$env:LOCALAPPDATA\Programs\Kinomate\Kinomate.exe") { Write-Output 'FAIL still there'; exit 1 } else { Write-Output 'ok   removed' }
+          if (Test-Path "$env:LOCALAPPDATA\Kinomate\programs") { Write-Output 'FAIL yt-dlp is still there'; exit 1 } else { Write-Output 'ok   yt-dlp removed too' }
       - uses: actions/upload-artifact@v6
         if: always()
         with:

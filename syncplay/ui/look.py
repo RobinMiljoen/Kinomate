@@ -5,7 +5,7 @@
 import threading
 import time
 
-from syncplay import constants, updater, utils
+from syncplay import constants, updater, utils, videoprogram
 from syncplay.messages import getMessage
 from syncplay.players import glow
 from syncplay.ui.video import Video
@@ -173,7 +173,9 @@ class RoomLook(QtCore.QObject):
         layout.addWidget(self.makeLinkNote())
         layout.addWidget(self.makeClosedNote())
         self.update = UpdateNote(window, self.makeNote)
+        self.videoProgram = VideoProgramNote(window, self.makeNote)
         layout.addWidget(self.update.frame)
+        layout.addWidget(self.videoProgram.frame)
         body = QtWidgets.QHBoxLayout()
         body.setSpacing(0)
         self.middle = self.makeMiddle()
@@ -535,6 +537,86 @@ class RoomLook(QtCore.QObject):
         window.connectionLabel.setVisible(bool(client) and not (client._protocol and client._protocol.logged))
 
 
+def inBackground(work, done):
+    """The window goes on, and also closes, without waiting for this."""
+    from twisted.internet import reactor  # Only now, the window has to choose which one first
+
+    def run():
+        result, error = None, None
+        try:
+            result = work()
+        except Exception as problem:  # done always tells it, in the log or on the screen
+            error = problem
+        reactor.callFromThread(done, result, error)
+    threading.Thread(target=run, name="update", daemon=True).start()
+
+
+class VideoProgramNote(object):
+    """The bar for a video that needs yt-dlp. The work is done in videoprogram.py, and only after a click."""
+
+    def __init__(self, window, makeNote):
+        self.window = window
+        self.link = None
+        self.busy = False
+        self.label = QtWidgets.QLabel()
+        self.label.setWordWrap(True)
+        self.getButton = QtWidgets.QPushButton(getMessage("video-program-get-label"))
+        self.laterButton = QtWidgets.QPushButton(getMessage("video-program-later-label"))
+        makeMain(self.getButton)
+        self.frame = makeNote(self.label, (self.getButton, self.laterButton))
+        self.getButton.clicked.connect(self.get)
+        self.laterButton.clicked.connect(self.frame.hide)
+        self.timer = QtCore.QTimer(window)
+        self.timer.setSingleShot(True)
+        self.timer.timeout.connect(self.update)
+        self.timer.start(UPDATE_CHECK_DELAY)
+
+    def show(self, text, canGet):
+        self.label.setText(text)
+        self.getButton.setVisible(canGet)
+        self.laterButton.setVisible(canGet)
+        self.frame.show()
+
+    def ask(self, link):
+        self.link = link
+        if not self.busy:
+            self.show(getMessage("video-program-note"), True)
+
+    def get(self):
+        from twisted.internet import reactor
+        if self.busy:
+            return
+        self.busy = True
+        self.showProgress(0)
+        inBackground(lambda: videoprogram.install(lambda percent: reactor.callFromThread(self.showProgress, percent)), self.done)
+
+    def showProgress(self, percent):
+        self.show(getMessage("video-program-progress-note").format(percent), False)
+
+    def done(self, _, error):
+        self.busy = False
+        if error:
+            self.log(error)
+            self.show(getMessage("video-program-again-note"), True)
+            return
+        self.frame.hide()
+        self.window._syncplayClient.openWithVideoProgram(self.link)
+
+    def update(self):
+        """Without a word: it only matters to someone who opens such a link, and that one then hears it from mpv."""
+        if not self.busy:
+            self.busy = True
+            inBackground(videoprogram.update, self.updated)
+
+    def updated(self, _, error):
+        self.busy = False
+        if error:
+            self.log(error)
+
+    def log(self, error):
+        self.window.showMessage(getMessage("video-program-log-error").format(type(error).__name__, error))
+
+
 class UpdateNote(object):
     """The bar about a new version of Kinomate. The work is done in updater.py, and only after a click on Update."""
 
@@ -570,18 +652,8 @@ class UpdateNote(object):
         self.frame.show()
 
     def inBackground(self, work, done):
-        """The window goes on, and also closes, without waiting for this."""
-        from twisted.internet import reactor  # Only now, the window has to choose which one first
-
-        def run():
-            result, error = None, None
-            try:
-                result = work()
-            except Exception as problem:  # done always tells it, in the log or on the screen
-                error = problem
-            reactor.callFromThread(done, result, error)
         self.busy = True
-        threading.Thread(target=run, name="update", daemon=True).start()
+        inBackground(work, done)
 
     def log(self, error):
         self.window.showMessage(getMessage("new-version-log-error").format(type(error).__name__, error))
