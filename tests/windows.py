@@ -306,7 +306,7 @@ try:
     os.environ["APPDATA"] = OUT + "\\appdata"  # The second one must have the same settings as this one
     os.startfile("kinomate://play?link=" + urllib.parse.quote(LINK + "0", safe=""))
     os.environ["APPDATA"] = real
-    ok("a link from another app opens for everyone", until(lambda: re.search(r'"user": "You", "files": \[[^\n]*4567/0"', friendLog()[before:]), 25))
+    ok("a link from another app opens for everyone", until(lambda: re.search(r'"You": \{[^\n]*"file": \{"name": "http://127[^\n]*4567/0"', friendLog()[before:]), 25))
     ok("in the window that was open", until(lambda: len(running("Kinomate.exe")) == 1, 10) and kinomate.poll() is None, str(running("Kinomate.exe")))
     ok("which is not minimized any more", until(lambda: not win32gui.IsIconic(ours[0]), 5))
     picture("5-other-app")
