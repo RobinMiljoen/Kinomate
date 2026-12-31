@@ -1,33 +1,29 @@
 ---
 name: Bug report
-about: Create a report to help us improve
+about: Something in SyncBloom does not work as it should
 title: ''
-labels: bug / problem
+labels: bug
 assignees: ''
 
 ---
 
-**Describe the bug**
-A clear and concise description of what the bug is.
+Issues are public: leave out room names, passwords and private links, also in screenshots.
 
-**To Reproduce**
-Steps to reproduce the behavior:
-1. Go to '...'
-2. Click on '....'
-3. Scroll down to '....'
-4. See error
-
-**Expected behavior**
-A clear and concise description of what you expected to happen.
-
-**Screenshots**
-If applicable, add screenshots to help explain your problem.
-
-**Version and platform:**
- - OS: [e.g. Windows 10 64-bit or macOS 10.15]
- - Syncplay version and build type: [e.g. Syncplay 1.6.9 portable]
- - Media player and version:  [e.g. VLC 3.0.16 32-bit]
+**What went wrong?**
 
 
-**Additional context**
-Add any other context about the problem here.
+**What did you do just before?**
+1.
+2.
+
+**What did you expect?**
+
+
+**Your setup**
+ - SyncBloom version:
+ - Windows or Linux, and which version:
+ - Video player (mpv, VLC or another one), and is the video inside the SyncBloom window:
+ - What you were watching from (Stremio, YouTube, a file or a link):
+ - Do your friends use SyncBloom or the normal Syncplay:
+
+**Anything else?** A screenshot often helps.
