@@ -1615,7 +1615,7 @@ class SyncplayUserlist(object):
                 if self.currentUser.room != room:
                     message += getMessage("playing-notification/room-addendum").format(room)
                 self.ui.showMessage(message, hideFromOSD)
-                if self.isRoomSame(room) and file_["name"] != self._client.playlist.getCurrentFilename():
+                if self.isRoomSame(room) and not utils.sameFilename(file_["name"], self._client.playlist.getCurrentFilename()):
                     self.ui.showEvent(getMessage("opened-media-notification").format(username, self._client.describeMedia(file_["name"])))
                 if self.currentUser.file and not self.currentUser.isFileSame(file_) and self.currentUser.room == room:
                     fileDifferences = self.getFileDifferencesForUser(self.currentUser.file, file_)
@@ -1868,7 +1868,11 @@ class SyncplayUserlist(object):
         user, mine = self._users.get(username), self.currentUser.file
         if not self._client._running or not user or user.room != self.currentUser.room or not user.file or user.file["name"] != link:
             return
-        if link == self._client.playlist.getCurrentFilename() or (mine and utils.sameFilename(mine["name"], link)):
+        if utils.sameFilename(link, self._client.playlist.getCurrentFilename()) or (mine and utils.sameFilename(mine["name"], link)):
+            return
+        link = utils.repairCutLink(link)
+        if link is None:
+            self.ui.showEvent(getMessage("friend-link-cut-notification").format(username))
             return
         if not mine and self._client.isURITrusted(link):
             self._client.openFile(link, resetPosition=False)

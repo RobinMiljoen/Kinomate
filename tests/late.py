@@ -29,24 +29,29 @@ def people(): return [tuple(gui.peopleList.item(i).data(256+k) for k in range(3)
 S='http://127.0.0.1:21470/0123456789abcdef0123456789abcdef01234567/'; O='http://localhost:21470/0123456789abcdef0123456789abcdef01234567/0'
 DEAD='http://127.0.0.1:21471/0123456789abcdef0123456789abcdef01234567/0'
 if how=='stremio-closed': S=S.replace('21470','21472')
-link=O if how in ('file-unknown','list-unknown','paste') else S+'0'; time.sleep(1.5)
+link=O if how in ('file-unknown','file-cut','list-unknown','paste') else S+'0'
+if how!='file-unknown': link+='?'+'&'.join('tr=tracker%%3Audp%%3A%%2F%%2Ftracker%d.example.org%%3A1337%%2Fannounce'%i for i in range(25));  # As long as a real one
+time.sleep(1.5)
 if 'list' in how: F('list '+link)
 if how!='dead': F('file '+link+' 180'); F('seek 40'); F('play'); time.sleep(3)
 def act():
-    if how=='paste': ok(how+': the friend is in the list with what they watch',people()[0][2]=='localhost'); gui.playLink(O)
+    if how=='paste': ok(how+': the friend is in the list with what they watch',people()[0][2]=='localhost'); gui.playLink(link)
     if how=='dead': gui.playLink(DEAD)
 web=[]
+from syncplay import utils
+def same(): return utils.sameFilename(name(),link)
 def openStremio():
     if how=='stremio-closed': ok(how+': says so, and waits',gui.chatBox.toPlainText().count('Stremio is not open')==1 and not name()); web.append(subprocess.Popen([sys.executable,os.path.dirname(os.path.abspath(__file__))+'/web.py'],env=dict(os.environ,S=os.path.dirname(V),WEBPORT='21472')))
 reactor.callLater(6.5,openStremio)
 def look():
     p,g=c.getPlayerPosition(),c.getGlobalPosition(); L(how,name(),people(),gui.linkLabel.text(),round(p,1),round(g,1),c.getPlayerPaused(),len(kids())); gui.grab().save(out+'.png')
-    if 'unknown' in how: ok(how+': asks first, and shows what the friend watches',gui.linkFrame.isVisible() and 'localhost' in gui.linkLabel.text() and not name() and people()[0][2]=='localhost'); gui.linkOpenButton.click()
+    if how=='file-cut': ok(how+': a cut link of another site is not opened, and says why',not name() and not gui.linkFrame.isVisible() and 'too long to come along' in gui.chatBox.toPlainText())
+    elif 'unknown' in how: ok(how+': asks first, and shows what the friend watches',gui.linkFrame.isVisible() and 'localhost' in gui.linkLabel.text() and not name() and people()[0][2]=='localhost'); gui.linkOpenButton.click()
     elif how=='dead': ok(how+': a link that does not work closes nothing',len(kids())==1 and c._running and gui.isVisible())
-    else: ok(how+': the video of the friend is open, at their place',name()==link and p>45 and abs(p-g)<1 and not c.getPlayerPaused() and not gui.linkFrame.isVisible())
+    else: ok(how+': the video of the friend is open, at their place',same() and p>45 and abs(p-g)<1 and not c.getPlayerPaused() and not gui.linkFrame.isVisible() and not people()[0][2])
 def last():
     p,g=c.getPlayerPosition(),c.getGlobalPosition(); L(name(),round(p,1),round(g,1))
-    if 'unknown' in how: ok(how+': and opens at their place after Play',name()==link and p>50 and abs(p-g)<1)
+    if 'unknown' in how: ok(how+': and opens at their place after Play',same() and p>50 and abs(p-g)<1)
     if how!='dead': ok(how+': the friend was not pulled back',g>50)
     L('RESULT','FAIL' if bad else 'all right'); gui.close()
 reactor.callLater(6,act); reactor.callLater(11,look); reactor.callLater(16,last); reactor.callLater(26,lambda:os._exit(3)); c.start(cfg['host'],cfg['port']); hasattr(gui,'destroyWindows') and gui.destroyWindows(); fr.kill(); [w.kill() for w in web]

@@ -391,7 +391,38 @@ def sameHashed(string1raw, string1hashed, string2raw, string2hashed):
         return True
 
 
+def _getStremioVideo(link):
+    """The code and number of a video in a Stremio link. The rest of the link only helps to find it."""
+    found = re.match(r"http://{}/([0-9a-fA-F]{{40}})/(\d+)(?=[/?]|$)".format(re.escape(constants.STREMIO_LOCAL_SERVER)), link)
+    return (found[1].lower(), int(found[2])) if found else None
+
+
+def repairCutLink(link):
+    """The server cuts long names off. A Stremio link still works without its last part, another link does not: None."""
+    if len(link) < constants.MAX_FILENAME_LENGTH:
+        return link
+    if _getStremioVideo(link):
+        return link.rsplit("&", 1)[0]
+    return None
+
+
+def fitPlaylist(files):
+    """The server refuses a list that is too long, without saying so. Then leave out the oldest."""
+    files = list(files)
+    while len(files) > 1 and not playlistIsValid(files):
+        files.pop(0)
+    return files
+
+
 def sameFilename(filename1, filename2):
+    if filename1 and filename2:
+        if isURL(filename1) and isURL(filename2):
+            video1, video2 = _getStremioVideo(filename1), _getStremioVideo(filename2)
+            if video1 or video2:
+                return video1 == video2
+        limit = constants.MAX_FILENAME_LENGTH
+        if (len(filename1) == limit and filename2.startswith(filename1)) or (len(filename2) == limit and filename1.startswith(filename2)):
+            return True
     try:
         filename1 = filename1
     except UnicodeDecodeError:

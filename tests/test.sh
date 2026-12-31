@@ -9,22 +9,23 @@ F=0
 python "$T/names.py" "$S/proto" || F=1
 python "$T/catchup.py" "$S/proto" || F=1
 python "$T/player.py" "$S/proto" || F=1
+python "$T/links.py" "$S/proto" || F=1
 for m in join settings close; do mkdir -p "$S/start-$m/.config"; (cd "$S/start-$m" && HOME=$PWD XDG_CONFIG_HOME=$PWD/.config python "$T/start.py" "$S/proto" "$S/start-$m" $m > out.txt 2>&1) & done; wait
 cat "$S"/start-*/out.txt; grep -qE "FAIL|Timeout|Traceback" "$S"/start-*/out.txt && F=1; [ "$(cat "$S"/start-*/out.txt | grep -c "^ok")" = 9 ] || { echo "FAIL not every start window test ran"; F=1; }
 for n in clip clip2; do ffmpeg -v error -f lavfi -i testsrc=s=320x180:r=24:d=180 -f lavfi -i sine=d=180 -c:v libx264 -preset ultrafast -c:a aac "$S/media/$n.mkv" & done; wait
 python "$T/hang.py" "$S/stock" 2>/dev/null & python "$T/hang.py" "$S/proto" 2>/dev/null > "$S/hang.txt" & H=$!
-P=''; for x in 18973 18974 18975 18976 18977 18978 18980 18981 18982 18983 18984 18985 18986; do python "$S/stock/syncplayServer.py" --port $x --ipv4-only > /dev/null 2>&1 & P="$P $!"; done
+P=''; for x in 18973 18974 18975 18976 18977 18978 18980 18981 18982 18983 18984 18985 18986 18987; do python "$S/stock/syncplayServer.py" --port $x --ipv4-only > /dev/null 2>&1 & P="$P $!"; done
 python "$T/web.py" & P="$P $!"; sleep 1.5; W=$H
 bash "$T/run-one.sh" driver.py "$S/proto" 18973 closing & W="$W $!"; bash "$T/run-one.sh" driver.py "$S/proto" 18974 stress & W="$W $!"
 bash "$T/run-one.sh" msgs.py "$S/stock" 18975 messages-original & W="$W $!"; bash "$T/run-one.sh" msgs.py "$S/proto" 18976 messages-new & W="$W $!"
 bash "$T/run-one.sh" window.py "$S/proto" 18977 window & W="$W $!"
 wait $W; L=''; x=18980
-for h in file list file-unknown list-unknown paste dead stremio-closed; do H=$S/home-late-$h; mkdir -p "$H/.config"; printf '[client_settings]\nforceguiprompt = False\n[general]\nlanguage = en\ncheckforupdatesautomatically = False\n' > "$H/.config/kinomate.ini"
+for h in file list file-unknown file-cut list-unknown paste dead stremio-closed; do H=$S/home-late-$h; mkdir -p "$H/.config"; printf '[client_settings]\nforceguiprompt = False\n[general]\nlanguage = en\ncheckforupdatesautomatically = False\n' > "$H/.config/kinomate.ini"
 (cd "$H"; HOME=$H XDG_CONFIG_HOME=$H/.config QT_QPA_PLATFORM=offscreen timeout 40 python "$T/late.py" "$S/proto" /usr/bin/mpv $x "$S/late-$h" "$S/media" $h > "$S/late-$h.out" 2>&1; echo "late-$h exit $?" > "$S/late-$h.code") & L="$L $!"; x=$((x+1)); done; wait $L
-cut -c8- "$S"/late-*.log | grep -E "^(ok|FAIL)"; [ "$(cat "$S"/late-*.log | grep -c "RESULT all right")" = 7 ] || { echo "FAIL joining late"; F=1; }
+cut -c8- "$S"/late-*.log | grep -E "^(ok|FAIL)"; [ "$(cat "$S"/late-*.log | grep -c "RESULT all right")" = 8 ] || { echo "FAIL joining late"; F=1; }
 for r in 1 2; do for i in 1 2 3 4; do H=$S/home-close$i; mkdir -p "$H/.config"; printf '[client_settings]\nforceguiprompt = False\n[general]\nlanguage = en\ncheckforupdatesautomatically = False\n' > "$H/.config/kinomate.ini"
 (cd "$H"; HOME=$H XDG_CONFIG_HOME=$H/.config QT_QPA_PLATFORM=offscreen timeout 20 python "$T/close.py" "$S/proto" 18978 "$S/media" > "$S/close-$r$i.out" 2>&1; echo "close-$r$i exit $?" > "$S/close-$r$i.code") & done; wait $(jobs -p | grep -vxF "$(echo $P | tr ' ' '\n')"); done; kill $P
-[ "$(cat "$S"/{closing,stress,messages-new,window,close-*,late-*}.code | grep -c "exit 0$")" = 19 ] && echo "ok   no crash, 19 times to the very end" || { echo "FAIL a crash or a wrong end:"; grep -hv "exit 0$" "$S"/*.code; F=1; }
+[ "$(cat "$S"/{closing,stress,messages-new,window,close-*,late-*}.code | grep -c "exit 0$")" = 20 ] && echo "ok   no crash, 20 times to the very end" || { echo "FAIL a crash or a wrong end:"; grep -hv "exit 0$" "$S"/*.code; F=1; }
 python "$T/check.py" "$S" || F=1
 grep -q 'stuck for 0\.' "$S/hang.txt" && echo "ok   no freeze when mpv dies" || { echo "FAIL freeze when mpv dies"; F=1; }
 grep -lE 'Traceback|Unhandled' "$S"/{closing,stress,messages-new,window,close-*,late-*}.out && { echo "FAIL errors, see the files above"; F=1; }

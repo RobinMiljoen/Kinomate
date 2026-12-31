@@ -1421,9 +1421,9 @@ class MainWindow(QtWidgets.QMainWindow):
         client = self._syncplayClient
         if client.userlist.isFileOpenInRoom(link):
             client.openFile(link, resetPosition=False, fromUser=True)  # Join your friend, instead of starting it again for everyone
-        elif client.sharedPlaylistIsEnabled() and client.isConnectedAndInARoom():
+        elif client.sharedPlaylistIsEnabled() and client.isConnectedAndInARoom() and utils.playlistIsValid([link]):
             if link not in client.playlist._playlist:
-                client.playlist.addToPlaylist(link)
+                client.playlist.changePlaylist(utils.fitPlaylist([*client.playlist._playlist, link]))
             client.launchPlayer()  # Does nothing if it is open
             client.playlist.changeToPlaylistIndex(client.playlist._playlist.index(link), resetPosition=True)
         else:

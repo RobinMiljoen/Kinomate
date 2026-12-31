@@ -21,6 +21,7 @@ en = {
 
     # Client notifications
     "player-closed-notification": "The player is closed. You are still in the room. Click 'Open player' to continue.",
+    "friend-link-cut-notification": "The link of {} is too long to come along. Ask them to put it in the chat of another app, and paste it here.",
     "stremio-closed-error": "Stremio is not open on this PC, and this video comes from Stremio. Open Stremio, then the video starts by itself.",
     "link-wrong-error": "That is not a link that can be played. It starts with http:// or https://.",
     "linkinput-hint": "Link to a video",
