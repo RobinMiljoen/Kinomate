@@ -133,6 +133,7 @@ class UnixSocket(threading.Thread):
         self.ipc_socket = ipc_socket
         self.callback = callback
         self.quit_callback = quit_callback
+        self.is_stopped = False
         self.socket = socket.socket(socket.AF_UNIX)
         self.socket.connect(self.ipc_socket)
 
@@ -143,6 +144,7 @@ class UnixSocket(threading.Thread):
 
     def stop(self, join=True):
         """Terminate the thread."""
+        self.is_stopped = True
         if self.socket is not None:
             try:
                 self.socket.shutdown(socket.SHUT_WR)
@@ -182,7 +184,10 @@ class UnixSocket(threading.Thread):
         except ConnectionResetError:
             log.info("MPV was closed.")  # Normal, the same as an empty answer above
         except Exception as ex:
-            log.error("Socket connection died.", exc_info=1)
+            if self.is_stopped and isinstance(ex, (OSError, AttributeError)):
+                log.info("The socket was closed.")  # By stop, while this was still reading
+            else:
+                log.error("Socket connection died.", exc_info=1)
         if self.quit_callback:
             self.quit_callback()
 
