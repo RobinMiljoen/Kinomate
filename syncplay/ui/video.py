@@ -19,6 +19,9 @@ from PySide6.QtCore import Qt
 from syncplay.messages import getMessage
 from syncplay.utils import isLinux, isWindows
 
+WHEEL_STEP = 120  # One click of a normal mouse wheel
+COMMAND_LINE_ENDINGS = ("-append", "-add", "-pre", "-set", "-remove", "-del", "-clr", "-toggle")
+COMMAND_LINE_NAMES = ("sub-file", "audio-file", "external-file", "glsl-shader")
 HIDE_MOUSE_AFTER = 1000  # Milliseconds, in full screen
 OWN_WINDOW_OPTIONS = ("vo", "wid")  # Someone who chose these wants something else than our window
 
@@ -124,8 +127,17 @@ class LibraryPlayer(object):
         # On a command line there are shorter ways to write some of them
         arguments = dict((name[3:], "no") if name.startswith("no-") and not value else ("scripts" if name == "script" else name, value)
                          for name, value in arguments.items())
+        # These only exist on a command line and in a settings file, so they go through a file. %5% says how long the value is
+        lines = {name: arguments.pop(name) for name in list(arguments) if name.endswith(COMMAND_LINE_ENDINGS) or name in COMMAND_LINE_NAMES}
+        if lines:
+            with open(socketPath + ".conf", "wb") as file:
+                for name, value in lines.items():
+                    value = str(value).encode()
+                    file.write(b"%s=%%%d%%%s\n" % (name.encode(), len(value), value))
         options.update(arguments)
         try:
+            if lines:
+                self._check(self.library.mpv_set_option_string(self.handle, b"include", file.name.encode()), ", ".join(lines))
             for name, value in options.items():
                 self._check(self.library.mpv_set_option_string(self.handle, name.encode(), str(value).encode()), name)
             self._check(self.library.mpv_initialize(self.handle), "start")
@@ -203,8 +215,8 @@ class ProgramPlayer(object):
 
     def _sendAll(self):
         for words in iter(self.queue.get, None):
-            if words[0] == "mouse" and not self.queue.empty():
-                continue  # Only the last place matters
+            if words[0] == "mouse" and not self.queue.empty() and self.queue.queue[0] and self.queue.queue[0][0] == "mouse":
+                continue  # Only the last place matters, but a click must know its own
             try:
                 self.mpv.command(*words)
             except Exception as e:  # mpv is closing: that is reported by mpv.py
@@ -238,6 +250,7 @@ class VideoWindow(QtGui.QWindow):
         self.owner = owner
         self.player = None
         self.isHdr = False
+        self.turned = QtCore.QPoint()
         self.setSurfaceType(QtGui.QSurface.OpenGLSurface if isLinux() else QtGui.QSurface.RasterSurface)
         self.pictureReady.connect(self.requestUpdate)
         self.screenChanged.connect(lambda screen: QtCore.QTimer.singleShot(0, self.checkHdr))
@@ -324,11 +337,19 @@ class VideoWindow(QtGui.QWindow):
             self.send("keyup", BUTTONS[event.button()])
 
     def wheelEvent(self, event):
-        turn = event.angleDelta()
-        if turn.y():
-            self.send("keypress", "WHEEL_UP" if turn.y() > 0 else "WHEEL_DOWN")
-        elif turn.x():
-            self.send("keypress", "WHEEL_LEFT" if turn.x() > 0 else "WHEEL_RIGHT")
+        """A touchpad sends many small turns. mpv takes a step for each one, and sideways that is a jump for the whole room."""
+        turn, old = event.angleDelta(), self.turned
+        self.turned = QtCore.QPoint(*(new + (before if new * before > 0 else 0) for new, before in ((turn.x(), old.x()), (turn.y(), old.y()))))
+        if abs(turn.y()) >= abs(turn.x()):
+            self.turned.setX(0)
+            steps, names = int(self.turned.y() / WHEEL_STEP), ("WHEEL_UP", "WHEEL_DOWN")
+            self.turned.setY(self.turned.y() - steps * WHEEL_STEP)
+        else:
+            self.turned.setY(0)
+            steps, names = int(self.turned.x() / WHEEL_STEP), ("WHEEL_LEFT", "WHEEL_RIGHT")
+            self.turned.setX(self.turned.x() - steps * WHEEL_STEP)
+        for _ in range(abs(steps)):
+            self.send("keypress", names[steps < 0])
 
     def keyPressEvent(self, event):
         if event.key() == Qt.Key_F11:

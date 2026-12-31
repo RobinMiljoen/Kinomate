@@ -1,7 +1,7 @@
 # The way a person uses it: a real mouse and keyboard, on an invisible screen. screen.sh <folder> python hands.py <source> <port> <out>
-import sys,os,time
+import sys,os,time,socket,threading
 src,port,out=sys.argv[1:4]; sys.path[:0]=[src,os.path.dirname(os.path.abspath(__file__))]
-sys.argv=['syncplay','-a','127.0.0.1:'+port,'-n','robin','-r','room','--player-path','/usr/bin/mpv','--no-store','--','--ao=null']
+sys.argv=['syncplay','-a','127.0.0.1:'+port,'-n','robin','-r','room','--player-path','/usr/bin/mpv','--no-store','--','--ao=null','--script-opts-append=hands=a b#c']
 from syncplay import ui,constants; from syncplay.ui import video; from syncplay.ui.ConfigurationGetter import ConfigurationGetter
 ConfigurationGetter._forceGuiPrompt=lambda self:None; constants.STREMIO_LOCAL_SERVER='127.0.0.1:21470'
 cfg=ConfigurationGetter().getConfiguration()
@@ -11,6 +11,12 @@ from twisted.internet import reactor
 from PySide6 import QtCore,QtWidgets
 from realinput import Hands
 hands=Hands(); bad=[]; hdr=[False]; video.isHdrOn=lambda screen:hdr[0]
+load=video._loadLibrary
+def slowSocket():  # A busy PC: mpv opens its connection a bit later than Kinomate asks for it
+    library=load(); real=library.mpv_set_property_string
+    library.mpv_set_property_string=lambda handle,name,value: (threading.Timer(.3,real,(handle,name,value)).start(),0)[1] if name==b'input-ipc-server' else real(handle,name,value)
+    return library
+video._loadLibrary=slowSocket
 def ok(what,right,note=''):
     print('ok  ' if right else 'FAIL','hands:',what,note,flush=True)
     if not right: bad.append(what)
@@ -51,8 +57,19 @@ def other__(): at=P('mouse-pos'); ok('on another screen, with HDR, the mouse sti
 def button(): ok('and the keys',not playing()); w=gui.look.video.picture; hands.move(*place(gui.look.video,w.width()//2,w.height()-60))
 def button_(): w=gui.look.video.picture; x,y=place(gui.look.video,w.width()-BUTTON[0],w.height()-BUTTON[1]); hands.move(x-4,y); hands.click(x,y)
 BUTTON=(30,20)  # The full screen button of mpv's own bar
-def end(): ok("mpv's own full screen button",gui.isFullScreen()); gui.close()
-steps=[(3,join),(3.5,f11),(4.5,f11_),(5.5,paste),(9,space),(10.5,f),(11.5,f_),(12.5,ready),(13,pause),(13.7,chat),(14.2,type_),(15,said),(16,wiggle),(17.5,dead),(18.2,dead_),(19,double),(20,double_),(21,other),(22,other_),(22.6,other__),(23.3,button),(23.8,button_),(25,end)]
+def wheel():
+    ok("mpv's own full screen button",gui.isFullScreen()); hands.key('esc'); ok('an argument that only exists on a command line works',P('script-opts').get('hands')=='a b#c',P('script-opts'))
+    before.append(P('time-pos')); turn(8,14)
+def turn(size,times):  # Sideways
+    from PySide6 import QtGui
+    for _ in range(times): p=QtCore.QPointF(300,200); QtCore.QCoreApplication.sendEvent(gui.look.video.picture,QtGui.QWheelEvent(p,p,QtCore.QPoint(),QtCore.QPoint(size,0),QtCore.Qt.NoButton,QtCore.Qt.NoModifier,QtCore.Qt.NoScrollPhase,False))
+def wheel_(): ok('a small move on a touchpad does not jump',P('time-pos')==before[-1],(before[-1],P('time-pos'))); turn(8,1)
+def wheel__(): moved=abs(P('time-pos')-before[-1]); ok('a whole step jumps once',4<moved<11,moved)
+silent=socket.create_server(('127.0.0.1',0))  # Stands in for a site that never answers
+def stuck(): c.openNewVideo('http://127.0.0.1:%d/film.mkv'%silent.getsockname()[1])
+def stuck_(): before.append(gui.look.video.picture.player); gui.videoAction.trigger()
+def end(): old=before[-1]; ok('moving the video while a link does not answer closes the old mpv',old.handle is None and not old.ending.is_alive() and not gui.look.hasVideo); gui.close()
+steps=[(3,join),(3.5,f11),(4.5,f11_),(5.5,paste),(9,space),(10.5,f),(11.5,f_),(12.5,ready),(13,pause),(13.7,chat),(14.2,type_),(15,said),(16,wiggle),(17.5,dead),(18.2,dead_),(19,double),(20,double_),(21,other),(22,other_),(22.6,other__),(23.3,button),(23.8,button_),(25,wheel),(26,wheel_),(27,wheel__),(28,stuck),(29,stuck_),(33,end)]
 for when,step in steps:
     def run(step=step):
         try: step()
@@ -60,4 +77,4 @@ for when,step in steps:
             import traceback; bad.append('error'); print('FAIL hands:',step.__name__,traceback.format_exc(),flush=True)
     reactor.callLater(when,run)
 def picture(): import subprocess; subprocess.Popen(['spectacle','-b','-n','-f','-o',out+'.png'],stderr=subprocess.DEVNULL)
-reactor.callLater(23.7,picture); reactor.callLater(35,lambda:os._exit(3)); c.start(cfg['host'],cfg['port']); gui.destroyWindows(); print('RESULT','FAIL' if bad else 'all right',flush=True)
+reactor.callLater(23.7,picture); reactor.callLater(42,lambda:os._exit(3)); c.start(cfg['host'],cfg['port']); gui.destroyWindows(); print('RESULT','FAIL' if bad else 'all right',flush=True)

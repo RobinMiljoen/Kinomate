@@ -325,7 +325,7 @@ class MpvPlayer(BasePlayer):
 
     def drop(self):
         try:
-            self._listener.sendLine(['quit'])
+            self._listener.actuallySendLine(['quit'])  # Not in the queue: that waits while a video loads, and then mpv stayed open
         except AttributeError as e:
             self._client.ui.showDebugMessage("Could not send quit message: {}".format(str(e)))
         self._takeLocksDown()
@@ -681,16 +681,23 @@ class MpvPlayer(BasePlayer):
 
         def _startMpv(self, env, arguments, socketPath=None):
             """With socketPath mpv runs already, in our own program."""
-            return self.playerIPCHandler(
-                start_mpv=socketPath is None,
-                loglevel="info",
-                ipc_socket=socketPath or self._get_ipc_socket(),
-                mpv_location=self.playerPath,
-                log_handler=self.__playerController.mpv_log_handler,
-                quit_callback=self.stop_client,
-                env=env,
-                **arguments
-            )
+            giveUpAt = time.time() + constants.MPV_SOCKET_WAIT_TIME
+            while True:
+                try:
+                    return self.playerIPCHandler(
+                        start_mpv=socketPath is None,
+                        loglevel="info",
+                        ipc_socket=socketPath or self._get_ipc_socket(),
+                        mpv_location=self.playerPath,
+                        log_handler=self.__playerController.mpv_log_handler,
+                        quit_callback=self.stop_client,
+                        env=env,
+                        **arguments
+                    )
+                except (FileNotFoundError, ConnectionRefusedError):
+                    if socketPath is None or time.time() > giveUpAt:
+                        raise
+                    time.sleep(0.02)  # mpv in our own program makes its socket a moment later
 
         def _startInOurWindow(self, env):
             """None if that is not possible, or not wanted. Then mpv gets its own window."""
@@ -714,7 +721,7 @@ class MpvPlayer(BasePlayer):
             if isWindows():
                 # On Windows, mpv expects a named pipe identifier (not a path)
                 return "syncplay-mpv-{0}".format(random.randint(0, 2**48))
-            return getRuntimeDir().joinpath("mpv-socket").as_posix()
+            return getRuntimeDir().joinpath("mpv-socket-{0}".format(random.randint(0, 2**48))).as_posix()
 
         def __getCwd(self, filePath, env):
             if not filePath:

@@ -22,7 +22,7 @@ It needs mpv or VLC, from your package manager (the Flatpak versions can't be co
 **Not made by the people of Syncplay, and not connected to them.** The name and logo of Syncplay are theirs. Problems with Kinomate belong here, not with them.
 
 ## What is different
-- **The video plays inside Kinomate,** with the people and the chat next to it. Double-click or press F for full screen, with only the video. This works with mpv, on Windows and Linux. You rather have it in its own window, as in Syncplay? Switch off **Video in this window** in the menu. If it can't be shown inside, that happens by itself.
+- **The video plays inside Kinomate,** with the people and the chat next to it. Double-click or press F or F11 for full screen, with only the video. This works with mpv, on Windows and Linux. You rather have it in its own window, as in Syncplay? Switch off **Video in this window** in the menu. If it can't be shown inside, that happens by itself.
 - **It starts with the video player you already use,** if it is one it can control: mpv, VLC, MPC-HC, MPC-BE or mpv.net. Otherwise it uses mpv. Choose another one in Settings.
 - **Glow for normal video** (mpv, in the menu): the bright parts really light up on an HDR screen with HDR switched on. Off at first, Ctrl+G in the player switches it too. Real HDR video is left alone.
 - **A normal title in mpv** instead of a piece of a long link.

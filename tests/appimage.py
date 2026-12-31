@@ -41,7 +41,7 @@ def tell(command):
 
 
 def mpv(name):
-    paths = glob.glob(work + "/run/syncplay-*/mpv-socket")
+    paths = glob.glob(work + "/run/syncplay-*/mpv-socket*")
     if not paths:
         return None
     with socket.socket(socket.AF_UNIX) as connection:
