@@ -1,5 +1,5 @@
 # Does Stremio hear what was watched? With a pretend StremBloom and a pretend player, no window.  watched.py <source> <empty folder>
-import json,os,sys,time
+import json,os,subprocess,sys,time
 src,home=sys.argv[1:3]; sys.path.insert(0,src)
 os.environ.update(HOME=home,XDG_DATA_HOME=home+'/data',XDG_RUNTIME_DIR=home+'/run',LOCALAPPDATA=home+'/data',QT_QPA_PLATFORM='offscreen',USERNAME=os.environ.get('USERNAME','')+'-test')
 os.makedirs(home+'/run/app/io.github.robinmiljoen.StremGlow',mode=0o700,exist_ok=True); os.chmod(home+'/run',0o700)
@@ -76,7 +76,19 @@ for _ in range(50): clock[0]+=1; w._look(); settle(2)
 ok('"later" waits a minute',len(s.got)==1); s.answer=b'ok\n'; clock[0]+=20; w._look(); settle(); ok('and then it works',len(s.got)==2 and saved()==[],str(saved()))
 s.answer=b'no\n'; n=len(said); start(c,link(7)); play(w,c,0,1430); ok('a video that Stremio does not know is dropped, without a message',saved()==[] and len(said)==n)
 s.answer=None; start(c,link(8)); play(w,c,0,1430); ok('no answer: it stays',len(saved())==1); now[0]+=8*24*3600; w._asked.clear(); w._look(); ok('for a week',saved()==[])
-s.answer=b'ok\n'; start(c,link(9)); play(w,c,0,170); n=len(s.got); w.close(); settle(); ok('closing SyncBloom tells the place',len(s.got)==n+1 and s.got[-1]['time']==170000,str(s.got[-1]))
+s.answer=b'ok\n'; start(c,link(9)); play(w,c,0,170); s.server.close()
+LISTEN='''import sys
+from PySide6 import QtCore,QtNetwork
+app=QtCore.QCoreApplication([]); s=QtNetwork.QLocalServer(); QtNetwork.QLocalServer.removeServer(sys.argv[1]); assert s.listen(sys.argv[1])
+def new():
+    c=s.nextPendingConnection(); s.c=c; c.readyRead.connect(lambda:read(c)); read(c)
+def read(c):
+    if c.canReadLine(): print(bytes(c.readLine()).decode(),flush=True); app.quit()
+s.newConnection.connect(new); QtCore.QTimer.singleShot(8000,app.quit); print('ready',flush=True); app.exec()'''
+other=subprocess.Popen([sys.executable,'-c',LISTEN,watched.getPlace()],stdout=subprocess.PIPE,text=True); other.stdout.readline()  # A program of its own, like the real StremBloom. It never answers
+began=time.time(); w.close(); took=time.time()-began; last=json.loads(other.communicate(timeout=15)[0].strip() or 'null')
+ok('closing SyncBloom tells the place',bool(last) and last['time']==170000,str(last)); ok('and does not wait long',took<2,str(took))
+s.open()
 open(FILE,'w').write('{broken'); err=sys.stderr; sys.stderr=open(os.devnull,'w'); c,w=new(); sys.stderr=err; ok('a broken file does not stop SyncBloom, and is kept',w._waiting.getAll()==[] and os.path.isfile(FILE+'.broken'))
 for x in (FILE,):
     if os.path.isfile(x): os.remove(x)

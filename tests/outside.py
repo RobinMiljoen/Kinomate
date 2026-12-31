@@ -10,7 +10,7 @@ def ok(what,right):
     L('ok  ' if right else 'FAIL','other app:',what)
     if not right: bad.append(what)
 S='http://127.0.0.1:21470/0123456789abcdef0123456789abcdef01234567/'; O='http://localhost:21470/0123456789abcdef0123456789abcdef01234567/'
-LONG='?'+'&'.join('tr=tracker%%3Audp%%3A%%2F%%2Ftracker%d.example.org%%3A1337%%2Fannounce'%i for i in range(25))  # As long as a real one
+LONG='?stremio=series%2Ftt1%2Ftt1%253A1%253A2&'+'&'.join('tr=tracker%%3Audp%%3A%%2F%%2Ftracker%d.example.org%%3A1337%%2Fannounce'%i for i in range(25))  # As long as a real one, and with the episode in it: that must not change where a video starts
 def address(link): return 'syncbloom://play?'+urllib.parse.urlencode({'link':link})
 # A website decides what is in the address, and maybe even adds arguments
 a=['x','syncbloom://play?link=http%3A%2F%2Fa.example%2F1','--player-path','/tmp/evil','--host=evil']

@@ -31,6 +31,7 @@ if WINDOWS:
     modules += ["win32event", "win32api", "win32con", "win32gui"]
 for module in modules:
     arguments += ["--hidden-import", module]
+arguments += ["--collect-submodules", "attr"]  # Twisted uses it. Newer versions load their parts only when needed, so PyInstaller misses them
 PyInstaller.__main__.run(arguments)
 
 # Everyone's licence goes along with their work

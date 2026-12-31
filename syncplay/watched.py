@@ -219,4 +219,5 @@ class Watched(QtCore.QObject):
         if connection.waitForConnected(CLOSE_TIME):
             connection.write(json.dumps(report).encode("utf-8") + b"\n")
             connection.waitForBytesWritten(CLOSE_TIME)
+            connection.waitForReadyRead(CLOSE_TIME)  # On Windows, what was not read yet is gone when we hang up
             connection.disconnectFromServer()
