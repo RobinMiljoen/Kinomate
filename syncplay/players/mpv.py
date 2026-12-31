@@ -15,7 +15,7 @@ from syncplay.messages import getMessage
 from syncplay.players.basePlayer import BasePlayer
 from syncplay.utils import getRuntimeDir, isURL, findResourcePath
 from syncplay.utils import isMacOS, isWindows, isASCII
-from syncplay.utils import playerPathExists
+from syncplay.utils import playerPathExists, getTitle
 from syncplay.vendor.python_mpv_jsonipc.python_mpv_jsonipc import MPV
 
 class MpvPlayer(BasePlayer):
@@ -379,8 +379,20 @@ class MpvPlayer(BasePlayer):
         self.fileLoaded = False
         self.lastLoadedTime = None
 
+    def _setTitle(self, path):
+        """The same short name as in our own window, in mpv's title bar and controls. Never a piece of a long link.
+        A title that the video has itself (in the file, or from the site) is nicer, so then that one."""
+        if "title" in self._listener.mpv_arguments:
+            return  # Someone set their own
+        name = getTitle(path).replace("$", "$$").replace("}", "$}")  # mpv would fill in ${...}
+        title = ("${!options/force-media-title==:${media-title}}${?options/force-media-title==:"
+                 "${?metadata/by-key/title:${media-title}}${!metadata/by-key/title:" + name + "}}")
+        self._setProperty("title", title)
+        self._listener.sendLine(["change-list", "script-opts", "append", "osc-title=" + title])
+
     def _loadFile(self, filePath):
         self._clearFileLoaded()
+        self._setTitle(filePath)
         self._listener.sendLine(['loadfile', filePath], notReadyAfterThis=True)
 
     def setFeatures(self, featureList):
@@ -499,6 +511,7 @@ class MpvPlayer(BasePlayer):
         self._client.ui.showDebugMessage("File update")
         self.fileLoaded = True
         self.lastLoadedTime = time.time()
+        self._setTitle(self._filepath)  # Also for a video that was opened in mpv itself
         if self.lastResetTime:
             # The extra time for a slow link is over once it is loaded. Until then we tell the room 0:00, also when a friend already pressed play
             self.lastResetTime = min(self.lastResetTime, self.lastLoadedTime)

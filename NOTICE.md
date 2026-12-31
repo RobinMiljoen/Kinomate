@@ -25,6 +25,7 @@ Every changed Python file says so at the top. The exact changes: `git diff 99323
 - `players/mpv.py`: play or a jump right after opening a link no longer pulls everyone back to 0:00
 - `players/mpv.py`: also, a folder called mpv is no longer taken for the player, and finding mpv on Windows
 - `players/playerFactory.py`: starts with the player someone already uses
+- `players/mpv.py`, `utils.py`, `constants.py`: a normal title in mpv
 - `players/mplayer.py`: no longer takes Windows Media Player for MPlayer
 - `ep_client.py`, `utils.py`: the Linux download starts players with the computer's own libraries
 - `utils.py`: finds the mpv from our installer, and writes errors to a file when there is no console

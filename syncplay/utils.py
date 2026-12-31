@@ -464,6 +464,20 @@ def meetsMinVersion(version, minVersion):
     return versiontotuple(version) >= versiontotuple(minVersion)
 
 
+def getTitle(path):
+    """A short name for what is playing. A link can be very long, so that becomes the file or the site."""
+    if not isURL(path):
+        return os.path.basename(path)
+    try:
+        link = urllib.parse.urlparse(path)
+        if link.netloc == constants.STREMIO_LOCAL_SERVER:
+            return getMessage("title-stremio")
+        name = urllib.parse.unquote(link.path.rstrip("/").split("/")[-1])
+        return name if "." in name else (link.hostname or path)
+    except ValueError:  # Not a real address
+        return path
+
+
 def isURL(path):
     if path is None:
         return False

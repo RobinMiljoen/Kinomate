@@ -2,12 +2,11 @@
 #
 # Syncplay's own code still makes every button, list and menu, and still does the work. This file only gives them
 # another place: what you need all the time is in the room window, the rest is in the menu and in two extra windows.
-import os
 import time
-import urllib.parse
 
 from syncplay import constants, utils
 from syncplay.messages import getMessage
+from syncplay.utils import getTitle
 from syncplay.vendor.Qt import QtCore, QtGui, QtWidgets
 from syncplay.vendor.Qt.QtCore import Qt
 
@@ -91,20 +90,6 @@ def makeMain(button, isMain=True):
 
 def escape(text):
     return str(text).replace("&", "&amp;").replace('"', "&quot;").replace("<", "&lt;").replace(">", "&gt;").replace("\n", "<br />")
-
-
-def getTitle(path):
-    """A short name for what is playing. A link can be very long, so that becomes the file or the site."""
-    if not utils.isURL(path):
-        return os.path.basename(path)
-    try:
-        link = urllib.parse.urlparse(path)
-        if link.netloc == constants.STREMIO_LOCAL_SERVER:
-            return getMessage("title-stremio")
-        name = urllib.parse.unquote(link.path.rstrip("/").split("/")[-1])
-        return name if "." in name else (link.hostname or path)
-    except ValueError:  # Not a real address
-        return path
 
 
 class ShortLabel(QtWidgets.QLabel):

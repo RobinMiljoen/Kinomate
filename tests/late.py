@@ -48,7 +48,9 @@ def look():
     if how=='file-cut': ok(how+': a cut link of another site is not opened, and says why',not name() and not gui.linkFrame.isVisible() and 'too long to come along' in gui.chatBox.toPlainText())
     elif 'unknown' in how: ok(how+': asks first, and shows what the friend watches',gui.linkFrame.isVisible() and 'localhost' in gui.linkLabel.text() and not name() and people()[0][2]=='localhost'); gui.linkOpenButton.click()
     elif how=='dead': ok(how+': a link that does not work closes nothing',len(kids())==1 and c._running and gui.isVisible())
-    else: ok(how+': the video of the friend is open, at their place',same() and p>45 and abs(p-g)<1 and not c.getPlayerPaused() and not gui.linkFrame.isVisible() and not people()[0][2])
+    else:
+        if how in ('file','list'): t=c._player._listener.mpvpipe.command; ok(how+': mpv has a normal title',t('expand-text',t('get_property','title'))=='Stremio video')
+        ok(how+': the video of the friend is open, at their place',same() and p>45 and abs(p-g)<1 and not c.getPlayerPaused() and not gui.linkFrame.isVisible() and not people()[0][2])
 def last():
     p,g=c.getPlayerPosition(),c.getGlobalPosition(); L(name(),round(p,1),round(g,1))
     if 'unknown' in how: ok(how+': and opens at their place after Play',same() and p>50 and abs(p-g)<1)
