@@ -1,7 +1,7 @@
 # The way a person uses it: a real mouse and keyboard, on an invisible screen. screen.sh <folder> python hands.py <source> <port> <out>
 import sys,os,time,socket,threading
 src,port,out=sys.argv[1:4]; sys.path[:0]=[src,os.path.dirname(os.path.abspath(__file__))]
-sys.argv=['syncplay','-a','127.0.0.1:'+port,'-n','robin','-r','room','--player-path','/usr/bin/mpv','--no-store','--','--ao=null','--script-opts-append=hands=a b#c']
+sys.argv=['syncplay','-a','127.0.0.1:'+port,'-n','robin','-r','room','--player-path','/usr/bin/mpv','--no-store','--','--ao=null','--script-opts=ytdl_hook-ytdl_path=/nowhere/yt-dlp','--script-opts-append=hands=a b#c']
 from syncplay import ui,constants; from syncplay.ui import video; from syncplay.ui.ConfigurationGetter import ConfigurationGetter
 ConfigurationGetter._forceGuiPrompt=lambda self:None; constants.STREMIO_LOCAL_SERVER='127.0.0.1:21470'
 cfg=ConfigurationGetter().getConfiguration()
@@ -66,10 +66,22 @@ def turn(size,times):  # Sideways
 def wheel_(): ok('a small move on a touchpad does not jump',P('time-pos')==before[-1],(before[-1],P('time-pos'))); turn(8,1)
 def wheel__(): moved=abs(P('time-pos')-before[-1]); ok('a whole step jumps once',4<moved<11,moved)
 silent=socket.create_server(('127.0.0.1',0))  # Stands in for a site that never answers
+def enter(): hands.key('enter')
+def enter_(): ok('Enter in the video goes to the field for messages',QtWidgets.QApplication.focusWidget() is gui.chatInput); hands.key('esc')
+def escape(): ok('and Escape back to the video',QtWidgets.QApplication.focusWidget() is not gui.chatInput); hands.key('f')
+def fullEnter(): ok('F fills the screen again',gui.isFullScreen()); [reactor.callLater(i*.2,hands.key,k) for i,k in enumerate(('enter','s','s','enter'))]
+def fullEnter_(): ok('in full screen you write in the video itself','ss' in gui.chatBox.toPlainText().split(),gui.chatBox.toPlainText()[-80:]); hands.key('esc')
+import http.server
+class Page(http.server.BaseHTTPRequestHandler):  # Stands in for a site like YouTube: a page, not a video
+    def log_message(self,*a): pass
+    def do_GET(self): self.send_response(200); self.end_headers(); self.wfile.write(b'<html>'+b'a page '*3000)
+site=http.server.ThreadingHTTPServer(('127.0.0.1',0),Page); site.daemon_threads=True; threading.Thread(target=site.serve_forever,daemon=True).start()
+def page(): constants.DEFAULT_TRUSTED_DOMAINS.append('127.0.0.1'); c.openNewVideo('http://127.0.0.1:%d/watch'%site.server_port)
+def page_(): said=gui.chatBox.toPlainText(); ok('a page without yt-dlp says what is missing','need yt-dlp' in said and 'Failed to recognize' not in said,said[-160:]); c.openNewVideo(LINK)
 def stuck(): c.openNewVideo('http://127.0.0.1:%d/film.mkv'%silent.getsockname()[1])
-def stuck_(): before.append(gui.look.video.picture.player); gui.videoAction.trigger()
+def stuck_(): ok('it says that the link is loading',gui.nowStatus.text()=='Loading...',gui.nowStatus.text()); before.append(gui.look.video.picture.player); gui.videoAction.trigger()
 def end(): old=before[-1]; ok('moving the video while a link does not answer closes the old mpv',old.handle is None and not old.ending.is_alive() and not gui.look.hasVideo); gui.close()
-steps=[(3,join),(3.5,f11),(4.5,f11_),(5.5,paste),(9,space),(10.5,f),(11.5,f_),(12.5,ready),(13,pause),(13.7,chat),(14.2,type_),(15,said),(16,wiggle),(17.5,dead),(18.2,dead_),(19,double),(20,double_),(21,other),(22,other_),(22.6,other__),(23.3,button),(23.8,button_),(25,wheel),(26,wheel_),(27,wheel__),(28,stuck),(29,stuck_),(33,end)]
+steps=[(3,join),(3.5,f11),(4.5,f11_),(5.5,paste),(9,space),(10.5,f),(11.5,f_),(12.5,ready),(13,pause),(13.7,chat),(14.2,type_),(15,said),(16,wiggle),(17.5,dead),(18.2,dead_),(19,double),(20,double_),(21,other),(22,other_),(22.6,other__),(23.3,button),(23.8,button_),(25,wheel),(26,wheel_),(27,wheel__),(27.3,enter),(27.8,enter_),(28.3,escape),(28.8,fullEnter),(29.8,fullEnter_),(30.6,page),(33,page_),(35.5,stuck),(36.5,stuck_),(40.5,end)]
 for when,step in steps:
     def run(step=step):
         try: step()
@@ -77,4 +89,4 @@ for when,step in steps:
             import traceback; bad.append('error'); print('FAIL hands:',step.__name__,traceback.format_exc(),flush=True)
     reactor.callLater(when,run)
 def picture(): import subprocess; subprocess.Popen(['spectacle','-b','-n','-f','-o',out+'.png'],stderr=subprocess.DEVNULL)
-reactor.callLater(23.7,picture); reactor.callLater(42,lambda:os._exit(3)); c.start(cfg['host'],cfg['port']); gui.destroyWindows(); print('RESULT','FAIL' if bad else 'all right',flush=True)
+reactor.callLater(23.7,picture); reactor.callLater(47,lambda:os._exit(3)); c.start(cfg['host'],cfg['port']); gui.destroyWindows(); print('RESULT','FAIL' if bad else 'all right',flush=True)

@@ -522,7 +522,9 @@ class RoomLook(QtCore.QObject):
         title, status = getMessage("no-video-title"), ""
         if file_:
             title = getTitle(file_["path"])
-            if client._player:
+            if getattr(client._player, "fileLoaded", True) is False:  # Only mpv knows this
+                status = getMessage("now-loading")
+            elif client._player:
                 position = utils.formatTime(client.getPlayerPosition())
                 status = getMessage("now-paused" if client.getPlayerPaused() else "now-playing").format(position)
         for label, text in ((window.nowTitle, title), (window.nowStatus, status)):

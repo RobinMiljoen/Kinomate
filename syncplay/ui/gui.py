@@ -1396,6 +1396,18 @@ class MainWindow(QtWidgets.QMainWindow):
     def getVideo(self):
         return self.look.video if self.look.hasVideo else None
 
+    def writeMessage(self):
+        """Enter in the video. The field next to it is for that, if it is there."""
+        if self.chatInput.isVisible() and self.chatInput.isEnabled():
+            self.activateWindow()
+            self.chatInput.setFocus()
+        elif self._syncplayClient._player:
+            self._syncplayClient._player.writeMessage()
+
+    def stopWriting(self):
+        if self.look.hasVideo and self._syncplayClient._player:
+            self.look.video.takeKeys()
+
     def videoIsNotPossible(self):
         self.look.useVideo(False)
 
@@ -1574,6 +1586,10 @@ class MainWindow(QtWidgets.QMainWindow):
         window.chatInput = QtWidgets.QLineEdit()
         window.chatInput.setMaxLength(constants.MAX_CHAT_MESSAGE_LENGTH)
         window.chatInput.returnPressed.connect(self.sendChatMessage)
+        stopWriting = window.chatInput.addAction("")
+        stopWriting.setShortcut(Qt.Key_Escape)
+        stopWriting.setShortcutContext(Qt.WidgetShortcut)
+        stopWriting.triggered.connect(self.stopWriting)
         window.chatButton = QtWidgets.QPushButton(
             QtGui.QPixmap(resourcespath + 'email_go.png'),
             getMessage("sendmessage-label"))

@@ -14,7 +14,7 @@ from syncplay import constants
 from syncplay.players import glow
 from syncplay.messages import getMessage
 from syncplay.players.basePlayer import BasePlayer
-from syncplay.utils import getRuntimeDir, isURL, findResourcePath
+from syncplay.utils import getRuntimeDir, isURL, isVideoSite, findResourcePath
 from syncplay.utils import isMacOS, isWindows, isASCII
 from syncplay.utils import playerPathExists, getTitle
 from syncplay.vendor.python_mpv_jsonipc.python_mpv_jsonipc import MPV
@@ -131,7 +131,12 @@ class MpvPlayer(BasePlayer):
             self.reactor.callFromThread(self._client.ui.showErrorMessage, getMessage("mpv-version-error"), True)
             self.drop()
 
-        if constants and any(errormsg in line for errormsg in constants.MPV_ERROR_MESSAGES_TO_REPEAT):
+        elif "youtube-dl failed: not found" in line:
+            self._isProgramMissing = True  # Not an error yet: mpv also says this for a link that it can play without
+
+        if "Failed to recognize file format." in line and self._isProgramMissing and isVideoSite(self._openingPath):
+            self._client.ui.showErrorMessage(getMessage("video-program-missing-error"))
+        elif constants and any(errormsg in line for errormsg in constants.MPV_ERROR_MESSAGES_TO_REPEAT):
             self._client.ui.showErrorMessage(line)
 
     def displayMessage(self, message, duration=(constants.OSD_DURATION * 1000), OSDType=constants.OSD_NOTIFICATION,
@@ -392,9 +397,16 @@ class MpvPlayer(BasePlayer):
         self._setProperty("title", title)
         self._listener.sendLine(["change-list", "script-opts", "append", "osc-title=" + title])
 
+    def writeMessage(self):
+        """The line for messages in the video itself."""
+        self._listener.sendLine(["script-message-to", "syncplayintf", "type", ""])
+
     def _loadFile(self, filePath):
         self._clearFileLoaded()
+        self._openingPath, self._isProgramMissing = filePath, False
         self._setTitle(filePath)
+        if isURL(filePath):  # Until the new video is there mpv shows the old one, as if nothing happened
+            self._listener.sendLine(["show-text", getMessage("now-loading"), constants.MPV_LOADING_TEXT_TIME])
         self._listener.sendLine(['loadfile', filePath], notReadyAfterThis=True)
 
     def setFeatures(self, featureList):
@@ -464,6 +476,8 @@ class MpvPlayer(BasePlayer):
         self.mpvErrorCheck(line)
         if line.strip() == "<kinomate-glow-toggle>":  # Exactly this, so a chat message can't do it
             self.reactor.callFromThread(glow.toggleGlow, self._client)
+        if line.strip() == "<kinomate-write>":
+            self.reactor.callFromThread(self._client.ui.writeMessage)
         if "<chat>" in line:
             line = line.replace(constants.MPV_INPUT_BACKSLASH_SUBSTITUTE_CHARACTER, "\\")
             self._listener.sendChat(line[6:-7])
@@ -503,6 +517,8 @@ class MpvPlayer(BasePlayer):
         elif "Failed" in line or "failed" in line or "No video or audio streams selected" in line or "error" in line:
             self._client.ui.showDebugMessage("Not ready to send due to error")
             self._listener.setReadyToSend(True)
+            if "Failed to recognize file format." in line or "Failed to open" in line:
+                self._listener.sendLine(["show-text", "", 1])
 
     def _setOSDPosition(self):
         if (
@@ -528,6 +544,7 @@ class MpvPlayer(BasePlayer):
         self._client.ui.showDebugMessage("File update")
         self.fileLoaded = True
         self.lastLoadedTime = time.time()
+        self._listener.sendLine(["show-text", "", 1])  # No longer loading
         self._setTitle(self._filepath)  # Also for a video that was opened in mpv itself
         if self.lastResetTime:
             # The extra time for a slow link is over once it is loaded. Until then we tell the room 0:00, also when a friend already pressed play
@@ -570,6 +587,7 @@ class MpvPlayer(BasePlayer):
         self.lastLoadedTime = None
         self.fileLoaded = False
         self.delayedFilePath = None
+        self._openingPath, self._isProgramMissing = None, False
         self._glowLoaded = False
 
     def _create_listener(self, playerPath, filePath, args):

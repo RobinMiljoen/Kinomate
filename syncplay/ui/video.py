@@ -136,14 +136,14 @@ class LibraryPlayer(object):
                     file.write(b"%s=%%%d%%%s\n" % (name.encode(), len(value), value))
         options.update(arguments)
         try:
-            if lines:
-                self._check(self.library.mpv_set_option_string(self.handle, b"include", file.name.encode()), ", ".join(lines))
             for name, value in options.items():
                 self._check(self.library.mpv_set_option_string(self.handle, name.encode(), str(value).encode()), name)
+            if lines:
+                self._check(self.library.mpv_set_option_string(self.handle, b"include", file.name.encode()), ", ".join(lines))
             self._check(self.library.mpv_initialize(self.handle), "start")
             # The person's own mpv.conf was read just now. What Kinomate needs goes on top of that.
             for name, value in dict(arguments, vo="libmpv").items():
-                if name not in ("scripts", "include", "input-ipc-server"):
+                if name not in ("scripts", "include", "input-ipc-server") and not any(line.startswith(name + "-") for line in lines):
                     self._check(self.library.mpv_set_property_string(self.handle, name.encode(), str(value).encode()), name)
             self.setHdr(window.isHdr)
             self._find = _FIND(lambda context, name: int(self.context.getProcAddress(QtCore.QByteArray(name)) or 0))

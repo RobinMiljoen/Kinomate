@@ -228,6 +228,7 @@ MPV_MAX_NEWFILE_COOLDOWN_TIME = 3
 STREAM_ADDITIONAL_IGNORE_TIME = 10
 FRIEND_LINK_WAIT_TIME = 1.5  # Seconds
 MPV_LOCK_WAIT_TIME = 0.05
+MPV_LOADING_TEXT_TIME = 60000  # Milliseconds. It goes away earlier when the video is there
 MPV_SOCKET_WAIT_TIME = 2  # Seconds that mpv in our own window gets to open its connection
 VLC_OPEN_MAX_WAIT_TIME = 20
 VLC_MIN_PORT = 10000

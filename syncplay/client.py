@@ -1930,6 +1930,9 @@ class UiManager(object):
         """The place for the video in our own window, if there is one."""
         return self.__ui.getVideo() if hasattr(self.__ui, "getVideo") else None
 
+    def writeMessage(self):
+        self.__ui.writeMessage()
+
     def videoIsNotPossible(self):
         self.__ui.videoIsNotPossible()
 

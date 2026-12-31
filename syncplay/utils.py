@@ -478,6 +478,15 @@ def getTitle(path):
         return path
 
 
+def isVideoSite(path):
+    """A site where the link is a page, with the video somewhere in it."""
+    try:
+        name = urllib.parse.urlparse(path or "").hostname or ""
+    except ValueError:  # Not a real address
+        return False
+    return any(name == site or name.endswith("." + site) for site in constants.DEFAULT_TRUSTED_DOMAINS)
+
+
 def isURL(path):
     if path is None:
         return False
