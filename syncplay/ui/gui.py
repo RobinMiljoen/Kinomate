@@ -7,7 +7,6 @@ import time
 import urllib.error
 import urllib.parse
 import urllib.request
-from datetime import datetime
 from functools import wraps
 from platform import python_version
 
@@ -16,13 +15,14 @@ from twisted.internet import task
 from syncplay import utils, constants, version, revision, kinomate_version
 from syncplay.messages import getMessage
 from syncplay.ui.look import RoomLook
+from syncplay.ui.video import Video
 from syncplay.ui.consoleUI import ConsoleUI
 from syncplay.utils import resourcespath
 from syncplay.utils import isLinux, isWindows, isMacOS
 from syncplay.utils import formatTime, sameFilename, sameFilesize, sameFileduration, RoomPasswordProvider, formatSize, isURL
 from syncplay.vendor import Qt
 from syncplay.vendor.Qt import QtCore, QtWidgets, QtGui, __binding__, __binding_version__, __qt_version__, IsPySide, IsPySide2, IsPySide6
-from syncplay.vendor.Qt.QtCore import Qt, QSettings, QSize, QPoint, QUrl, QLine, QDateTime
+from syncplay.vendor.Qt.QtCore import Qt, QSettings, QSize, QPoint, QUrl, QLine
 applyDPIScaling = True
 if isLinux():
     applyDPIScaling = False
@@ -42,7 +42,6 @@ elif IsPySide2:
 if isMacOS() and IsPySide:
     from Foundation import NSURL
     from Cocoa import NSString, NSUTF8StringEncoding
-lastCheckedForUpdates = None
 from syncplay.vendor import darkdetect
 if isMacOS() or isWindows():
     isDarkMode = darkdetect.isDark()
@@ -495,6 +494,8 @@ class MainWindow(QtWidgets.QMainWindow):
         if self.console:
             self.console.addClient(client)
         self.config = self._syncplayClient.getConfig()
+        self.look.useVideo(self.videoAction.isChecked() and self.isVideoPossible())
+        self.videoAction.setEnabled(self.isVideoPossible())
         self.roomsCombobox.setEditText(self._syncplayClient.getRoom())
         self.fillRoomsCombobox()
         try:
@@ -1389,7 +1390,28 @@ class MainWindow(QtWidgets.QMainWindow):
             self.addTrustedDomain(self._syncplayClient.getSiteOfLink(link))
         self._syncplayClient.openFile(link, resetPosition=False, fromUser=True)
 
+    def isVideoPossible(self):
+        return Video.isPossible(self._syncplayClient._playerLauncher, self.config["playerArgs"])
+
+    def getVideo(self):
+        return self.look.video if self.look.hasVideo else None
+
+    def videoIsNotPossible(self):
+        self.look.useVideo(False)
+
+    def switchVideo(self):
+        """Move the video into this window or out of it. If one is open, it opens again at the same place."""
+        client = self._syncplayClient
+        self.look.useVideo(self.videoAction.isChecked())
+        if client._player:
+            self.isVideoMoving = True
+            client._player.drop()
+
     def playerStateChange(self, isOpen):
+        if not isOpen and self.isVideoMoving:
+            self.isVideoMoving = False
+            QtCore.QTimer.singleShot(0, self._syncplayClient.reopenPlayer)
+            return
         self.openPlayerButton.setEnabled(not isOpen)
         self.closedFrame.setVisible(not isOpen)
 
@@ -1491,6 +1513,7 @@ class MainWindow(QtWidgets.QMainWindow):
     def destroyWindows(self):
         """Delete all windows while Qt still works. Left to Python at the very end, that sometimes crashed."""
         self.look.timer.stop()
+        self.look.video.close_()
         self.deleteLater()
         QtWidgets.QApplication.sendPostedEvents(None, QtCore.QEvent.DeferredDelete)
 
@@ -1916,6 +1939,10 @@ class MainWindow(QtWidgets.QMainWindow):
         window.playbackAction.setCheckable(True)
         window.playbackAction.triggered.connect(self.updatePlaybackFrameVisibility)
 
+        window.videoAction = window.windowMenu.addAction(getMessage("video-menu-label"))
+        window.videoAction.setCheckable(True)
+        window.videoAction.triggered.connect(self.switchVideo)
+
         window.autoplayAction = window.windowMenu.addAction(getMessage("autoplay-menu-label"))
         window.autoplayAction.setCheckable(True)
         window.autoplayAction.triggered.connect(self.updateAutoplayVisibility)
@@ -2029,54 +2056,6 @@ class MainWindow(QtWidgets.QMainWindow):
         else:
             self.autoplayPushButton.setIcon(QtGui.QPixmap(resourcespath + 'empty_checkbox.png'))
 
-    def automaticUpdateCheck(self):
-        currentDateTimeValue = QDateTime.currentDateTime()
-        if not self.config['checkForUpdatesAutomatically']:
-            return
-        try:
-            if self.config['lastCheckedForUpdates']:
-                configLastChecked = datetime.strptime(self.config["lastCheckedForUpdates"], "%Y-%m-%d %H:%M:%S.%f")
-                if self.lastCheckedForUpdates is None or configLastChecked > self.lastCheckedForUpdates.toPython():
-                    self.lastCheckedForUpdates = QDateTime.fromString(self.config["lastCheckedForUpdates"], 'yyyy-MM-dd HH-mm-ss')
-            if self.lastCheckedForUpdates is None:
-                self.checkForUpdates()
-            else:
-                timeDelta = currentDateTimeValue.toPython() - self.lastCheckedForUpdates.toPython()
-                if timeDelta.total_seconds() > constants.AUTOMATIC_UPDATE_CHECK_FREQUENCY:
-                    self.checkForUpdates()
-        except Exception as e:
-            self.showDebugMessage("Automatic check for updates failed. An update check was manually trigggered. Reason: {}".format(str(e)))
-            self.checkForUpdates()
-
-    def userCheckForUpdates(self):
-        self.checkForUpdates(userInitiated=True)
-
-    @needsClient
-    def checkForUpdates(self, userInitiated=False):
-        self.lastCheckedForUpdates = QDateTime.currentDateTime()
-        updateStatus, updateMessage, updateURL, self.publicServerList = self._syncplayClient.checkForUpdate(userInitiated)
-
-        if updateMessage is None:
-            if updateStatus == "uptodate":
-                updateMessage = getMessage("syncplay-uptodate-notification")
-            elif updateStatus == "updateavailale":
-                updateMessage = getMessage("syncplay-updateavailable-notification")
-            else:
-                import syncplay
-                updateMessage = getMessage("update-check-failed-notification").format(syncplay.version)
-                if userInitiated == True:
-                    updateURL = constants.SYNCPLAY_DOWNLOAD_URL
-        if updateURL is not None:
-            reply = QtWidgets.QMessageBox.question(
-                self, "Kinomate",
-                updateMessage, QtWidgets.QMessageBox.StandardButton.Yes | QtWidgets.QMessageBox.StandardButton.No)
-            if reply == QtWidgets.QMessageBox.Yes:
-                self.QtGui.QDesktopServices.openUrl(QUrl(updateURL))
-        elif userInitiated:
-            QtWidgets.QMessageBox.information(self, "Kinomate", updateMessage)
-        else:
-            self.showMessage(updateMessage)
-
     def dragEnterEvent(self, event):
         data = event.mimeData()
         urls = data.urls()
@@ -2173,7 +2152,9 @@ class MainWindow(QtWidgets.QMainWindow):
     def saveSettings(self):
         settings = QSettings("Kinomate", "MainWindow")
         settings.beginGroup("MainWindow")
-        settings.setValue("size", self.size())
+        if not self.isFullScreen():
+            settings.setValue("videoSize" if self.look.hasVideo else "size", self.size())
+        settings.setValue("videoInWindow", self.videoAction.isChecked())
         settings.setValue("pos", self.pos())
         settings.setValue("showPlaybackButtons", self.playbackAction.isChecked())
         settings.setValue("showAutoPlayButton", self.autoplayAction.isChecked())
@@ -2182,9 +2163,6 @@ class MainWindow(QtWidgets.QMainWindow):
         settings.setValue("autoplayMinUsers", self.autoplayThresholdSpinbox.value())
         settings.endGroup()
         settings = QSettings("Kinomate", "Interface")
-        settings.beginGroup("Update")
-        settings.setValue("lastCheckedQt", self.lastCheckedForUpdates)
-        settings.endGroup()
         settings.beginGroup("PublicServerList")
         if self.publicServerList:
             settings.setValue("publicServers", self.publicServerList)
@@ -2193,7 +2171,9 @@ class MainWindow(QtWidgets.QMainWindow):
     def loadSettings(self):
         settings = QSettings("Kinomate", "MainWindow")
         settings.beginGroup("MainWindow")
-        self.resize(settings.value("size", QSize(700, 500)))
+        self.look.sizes = {False: settings.value("size", QSize(700, 500)), True: settings.value("videoSize", QSize(1180, 640))}
+        self.videoAction.setChecked(settings.value("videoInWindow", "true") == "true")
+        self.resize(self.look.sizes[False])
         movePos = settings.value("pos", QPoint(200, 200))
         if not IsPySide6:
             windowGeometry = QtWidgets.QApplication.desktop().availableGeometry(self)
@@ -2220,9 +2200,6 @@ class MainWindow(QtWidgets.QMainWindow):
         self.autoplayThresholdSpinbox.blockSignals(False)
         settings.endGroup()
         settings = QSettings("Kinomate", "Interface")
-        settings.beginGroup("Update")
-        self.lastCheckedForUpdates = settings.value("lastCheckedQt", None)
-        settings.endGroup()
         settings.beginGroup("PublicServerList")
         self.publicServerList = settings.value("publicServers", None)
 
@@ -2232,7 +2209,7 @@ class MainWindow(QtWidgets.QMainWindow):
         self.console.setDaemon(True)
         self.newWatchlist = []
         self.publicServerList = []
-        self.lastCheckedForUpdates = None
+        self.isVideoMoving = False
         self._syncplayClient = None
         self.folderSearchEnabled = True
         self.hideEmptyRooms = False

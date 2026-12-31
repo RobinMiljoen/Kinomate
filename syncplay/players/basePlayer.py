@@ -1,7 +1,10 @@
+# Changed for Kinomate in 2026, see NOTICE.md. The changes are GPL-3.0, the original is Apache-2.0
 from syncplay import constants
 
 
 class BasePlayer(object):
+    glowSupported = False
+
 
     '''
     This method is supposed to

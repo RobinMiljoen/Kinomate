@@ -2,12 +2,14 @@
 #
 # Syncplay's own code still makes every button, list and menu, and still does the work. This file only gives them
 # another place: what you need all the time is in the room window, the rest is in the menu and in two extra windows.
-import os
+import threading
 import time
-import urllib.parse
 
-from syncplay import constants, utils
+from syncplay import constants, updater, utils
 from syncplay.messages import getMessage
+from syncplay.players import glow
+from syncplay.ui.video import Video
+from syncplay.utils import getTitle
 from syncplay.vendor.Qt import QtCore, QtGui, QtWidgets
 from syncplay.vendor.Qt.QtCore import Qt
 
@@ -15,6 +17,7 @@ DARK = {"bg": "#2A2A2B", "side": "#232324", "field": "#1C1C1D", "line": "#3D3D3F
         "button": "#3A3A3C", "over": "#474749", "main": "#3A6EA5", "mainover": "#467DB8", "ready": "#6DB07F", "error": "#E58A8A"}
 LIGHT = {"bg": "#FAFAFA", "side": "#F0F0F1", "field": "#FFFFFF", "line": "#CFCFD2", "text": "#232325", "dim": "#66666B",
          "button": "#EDEDEF", "over": "#E0E0E3", "main": "#2F659E", "mainover": "#27578A", "ready": "#2B7440", "error": "#A8322F"}
+UPDATE_CHECK_DELAY = 4000  # Milliseconds after the room window opens
 PEOPLE_COLOURS = ("#4C7A9E", "#8A6A4A", "#5F7D5A", "#8A5A6B", "#6B6799", "#7A7345")
 STYLE = """
 QMainWindow, QDialog, QMessageBox, QInputDialog, QWidget#start {{ background: {bg}; }}
@@ -24,6 +27,7 @@ QFrame#side {{ background: {side}; border: 0; border-left: 1px solid {line}; }}
 QFrame#note {{ background: {side}; border: 0; border-bottom: 1px solid {line}; border-left: 3px solid {main}; }}
 QFrame#now {{ border: 0; border-bottom: 1px solid {line}; }}
 QLabel#dim {{ color: {dim}; }}
+QLabel#empty {{ background: #000000; color: #A0A0A3; }}
 QLabel#error {{ color: {error}; }}
 QLineEdit, QComboBox, QSpinBox, QPlainTextEdit, QTextEdit {{ background: {field}; border: 1px solid {line}; border-radius: 3px; padding: 5px 8px; selection-background-color: {main}; selection-color: #FFFFFF; }}
 QComboBox::drop-down {{ border: 0; width: 22px; }}
@@ -49,6 +53,7 @@ QScrollBar::add-line, QScrollBar::sub-line, QScrollBar::add-page, QScrollBar::su
 QMenu {{ background: {bg}; border: 1px solid {line}; padding: 4px 0; }}
 QMenu::item {{ padding: 5px 22px; }}
 QMenu::item:selected {{ background: {main}; color: #FFFFFF; }}
+QMenu::item:disabled {{ color: {dim}; }}
 QMenu::separator {{ height: 1px; background: {line}; margin: 4px 0; }}
 """
 
@@ -91,20 +96,6 @@ def makeMain(button, isMain=True):
 
 def escape(text):
     return str(text).replace("&", "&amp;").replace('"', "&quot;").replace("<", "&lt;").replace(">", "&gt;").replace("\n", "<br />")
-
-
-def getTitle(path):
-    """A short name for what is playing. A link can be very long, so that becomes the file or the site."""
-    if not utils.isURL(path):
-        return os.path.basename(path)
-    try:
-        link = urllib.parse.urlparse(path)
-        if link.netloc == constants.STREMIO_LOCAL_SERVER:
-            return getMessage("title-stremio")
-        name = urllib.parse.unquote(link.path.rstrip("/").split("/")[-1])
-        return name if "." in name else (link.hostname or path)
-    except ValueError:  # Not a real address
-        return path
 
 
 class ShortLabel(QtWidgets.QLabel):
@@ -153,10 +144,11 @@ class PeopleDelegate(QtWidgets.QStyledItemDelegate):
         painter.restore()
 
 
-class RoomLook(object):
+class RoomLook(QtCore.QObject):
     """Gives everything in the room window its place."""
 
     def __init__(self, window):
+        super(RoomLook, self).__init__(window)
         self.window = window
         self.colours = getColours()
         window.setStyleSheet(getStyle(self.colours))
@@ -171,13 +163,25 @@ class RoomLook(object):
         for unused in (window.topSplit, window.bottomFrame):
             layout.removeWidget(unused)
             unused.hide()
-        layout.addWidget(self.makeTop())
+        self.hasVideo = False
+        self.sizes = {}
+        self.video = Video()
+        self.video.fullScreenAsked.connect(self.setFullScreen)
+        window.installEventFilter(self)
+        self.top = self.makeTop()
+        layout.addWidget(self.top)
         layout.addWidget(self.makeLinkNote())
         layout.addWidget(self.makeClosedNote())
+        self.update = UpdateNote(window, self.makeNote)
+        layout.addWidget(self.update.frame)
         body = QtWidgets.QHBoxLayout()
         body.setSpacing(0)
-        body.addLayout(self.makeMiddle(), 1)
-        body.addWidget(self.makeSide())
+        self.middle = self.makeMiddle()
+        self.side = self.makeSide()
+        body.addWidget(self.video, 1)
+        body.addWidget(self.middle, 1)
+        body.addWidget(self.side)
+        self.video.hide()
         layout.addLayout(body, 1)
         window.setMinimumSize(560, 380)
 
@@ -216,9 +220,16 @@ class RoomLook(object):
         menu.addAction(getMessage("rooms-window-title"), self.showRooms)
         menu.addAction(getMessage("log-window-title"), self.showLog)
         menu.addSeparator()
+        menu.addAction(window.videoAction)
+        self.sideAction = menu.addAction(getMessage("side-menu-label"))
+        self.sideAction.setCheckable(True)
+        self.sideAction.setChecked(True)
+        self.sideAction.toggled.connect(lambda isOn: self.side.setVisible(isOn))
+        menu.addSeparator()
         for action in (window.playAction, window.pauseAction, window.seekAction, window.unseekAction):
             menu.addAction(action)
         menu.addSeparator()
+        self.makeGlowMenu(menu)
         more = menu.addMenu(getMessage("more-menu-label"))
         for action in (window.playbackAction, window.autoplayAction, window.hideEmptyRoomsAction, window.editroomsAction, None,
                        window.openAction, window.setTrustedDomainsAction, window.setoffsetAction, None,
@@ -230,11 +241,33 @@ class RoomLook(object):
         menu.addSeparator()
         for action in (window.userguideAction, window.about, window.exitAction):
             menu.addAction(action)
+        menu.insertAction(window.about, menu.addAction(getMessage("new-version-menu-label"), lambda: self.update.check(True)))
         for action in menu.actions() + more.actions():
             action.setIcon(QtGui.QIcon())
         if window.editMenu is None:  # Only macOS has a real menu bar, at the top of the screen
             window.menuBar.hide()
         return menu
+
+    def makeGlowMenu(self, menu):
+        self.glowMenu = menu.addMenu(getMessage("glow-menu-label"))
+        self.glowChoices = []
+        for nits in (0,) + constants.GLOW_STRENGTHS:
+            action = self.glowMenu.addAction(getMessage("glow-{}-label".format(nits) if nits else "glow-off-label"))
+            action.setCheckable(True)
+            action.triggered.connect(lambda checked, nits=nits: glow.setGlow(self.window._syncplayClient, nits))
+            self.glowChoices.append((nits, action))
+        self.glowMenu.addSeparator()
+        self.glowMenu.addAction(getMessage("glow-hdr-note")).setEnabled(False)
+        menu.aboutToShow.connect(self.updateGlow)
+
+    def updateGlow(self):
+        """Looked up every time the menu opens, so Ctrl+G in the player shows here too."""
+        client = self.window._syncplayClient
+        supported = bool(client) and getattr(client._playerLauncher, "glowSupported", False)
+        self.glowMenu.menuAction().setEnabled(supported)
+        current = glow.getGlow(client) if supported else 0
+        for nits, action in self.glowChoices:
+            action.setChecked(nits == current)
 
     def makeNote(self, content, buttons):
         note = QtWidgets.QFrame()
@@ -265,10 +298,11 @@ class RoomLook(object):
 
     def makeMiddle(self):
         window = self.window
-        layout = QtWidgets.QVBoxLayout()
+        middle = QtWidgets.QWidget()
+        self.middleLayout = layout = QtWidgets.QVBoxLayout(middle)
         layout.setContentsMargins(12, 10, 12, 12)
         layout.setSpacing(10)
-        now = QtWidgets.QFrame()
+        self.now = now = QtWidgets.QFrame()
         now.setObjectName("now")
         row = QtWidgets.QHBoxLayout(now)
         row.setContentsMargins(0, 0, 0, 10)
@@ -293,14 +327,14 @@ class RoomLook(object):
         window.chatButton.hide()  # Enter sends
         window.chatFrame.setMaximumHeight(16777215)
         layout.addWidget(window.chatFrame)
-        return layout
+        return middle
 
     def makeSide(self):
         window = self.window
         side = QtWidgets.QFrame()
         side.setObjectName("side")
         side.setFixedWidth(224)
-        layout = QtWidgets.QVBoxLayout(side)
+        self.sideLayout = layout = QtWidgets.QVBoxLayout(side)
         layout.setContentsMargins(12, 12, 12, 12)
         layout.setSpacing(10)
         row = QtWidgets.QHBoxLayout()
@@ -330,6 +364,67 @@ class RoomLook(object):
         window.readyPushButton.setFont(window.font())
         layout.addWidget(window.readyPushButton)
         return side
+
+    def useVideo(self, isOn):
+        """With the video in this window, the chat goes to the side. Without it, everything is as it was."""
+        window = self.window
+        if isOn == self.hasVideo:
+            return
+        self.sizes[self.hasVideo] = window.size()
+        self.hasVideo = isOn
+        chat = (self.now, window.chatBox, window.playbackFrame, window.chatFrame)
+        if isOn:
+            # Room, people, what plays, chat, and the ready button last
+            place = self.sideLayout.indexOf(window.peopleList) + 1
+            for number, part in enumerate(chat):
+                self.sideLayout.insertWidget(place + number, part)
+            self.sideLayout.setStretchFactor(window.peopleList, 0)
+            self.sideLayout.setStretchFactor(window.chatBox, 1)
+        else:
+            for part in chat:
+                self.middleLayout.addWidget(part)
+            self.middleLayout.setStretchFactor(window.chatBox, 1)
+            self.sideLayout.setStretchFactor(window.peopleList, 1)
+        self.side.setFixedWidth(280 if isOn else 224)
+        self.sideAction.setEnabled(isOn)
+        self.sideAction.setChecked(True)
+        self.middle.setVisible(not isOn)
+        self.video.setVisible(isOn)
+        self.fitPeople()
+        if self.sizes.get(isOn):
+            screen = window.screen().availableGeometry()
+            window.resize(self.sizes[isOn].boundedTo(screen.size() - QtCore.QSize(16, 48)))  # The edge and the title bar
+            place = window.pos()
+            window.move(max(screen.left(), min(place.x(), screen.right() - window.width() - 16)), max(screen.top(), min(place.y(), screen.bottom() - window.height() - 48)))
+
+    def fitPeople(self):
+        """Next to the video the list is as high as the people in it, up to six. The rest is for the chat."""
+        people = self.window.peopleList
+        people.setMaximumHeight(max(1, min(6, people.count())) * people.sizeHintForRow(0) + 4 if self.hasVideo and people.count() else 16777215)
+
+    def setFullScreen(self, isOn):
+        if isOn == self.video.isFullScreen:
+            return
+        self.video.isFullScreen = isOn
+        self.top.setVisible(not isOn)
+        self.side.setVisible(not isOn and self.sideAction.isChecked())
+        if isOn:
+            self.wasMaximized = self.window.isMaximized()
+            self.window.showFullScreen()
+            self.video.takeKeys()
+        elif self.wasMaximized:
+            self.window.showMaximized()
+        else:
+            self.window.showNormal()
+        self.video.picture.unsetCursor()
+
+    def eventFilter(self, window, event):
+        """Someone can also leave full screen with a key of the desktop."""
+        if event.type() == QtCore.QEvent.WindowStateChange and self.video.isFullScreen and not window.isFullScreen():
+            self.video.picture.send("set", "fullscreen", "no")
+        if event.type() in (QtCore.QEvent.KeyPress, QtCore.QEvent.KeyRelease) and self.video.isFullScreen:
+            return QtCore.QCoreApplication.sendEvent(self.video.picture, event)  # Windows gives them to the frame after the change
+        return False
 
     def makeLogWindow(self):
         window = self.window
@@ -414,6 +509,7 @@ class RoomLook(object):
             item.setData(Qt.AccessibleTextRole, "{}, {} {}".format(name, status, note))
             item.setToolTip(escape(note or name))
             self.window.peopleList.addItem(item)
+        self.fitPeople()
 
     def updateNow(self):
         window, client = self.window, self.window._syncplayClient
@@ -430,6 +526,106 @@ class RoomLook(object):
                 if label is window.nowTitle:
                     label.setToolTip(escape(text))
         window.connectionLabel.setVisible(bool(client) and not (client._protocol and client._protocol.logged))
+
+
+class UpdateNote(object):
+    """The bar about a new version of Kinomate. The work is done in updater.py, and only after a click on Update."""
+
+    def __init__(self, window, makeNote):
+        self.window = window
+        self.release = None
+        self.busy = False
+        self.asked = False
+        self.label = QtWidgets.QLabel()
+        self.label.setWordWrap(True)
+        self.doButton = QtWidgets.QPushButton()
+        self.laterButton = QtWidgets.QPushButton()
+        makeMain(self.doButton)
+        self.frame = makeNote(self.label, (self.doButton, self.laterButton))
+        self.doButton.clicked.connect(lambda: self.update() if self.canUpdate else self.openPage())
+        self.laterButton.clicked.connect(self.frame.hide)
+        self.canUpdate = False
+        self.timer = QtCore.QTimer(window)
+        self.timer.setSingleShot(True)
+        self.timer.timeout.connect(self.check)
+        self.timer.start(UPDATE_CHECK_DELAY)
+
+    def show(self, text, do=None, later=None):
+        """do is None, "update" or "page"."""
+        self.canUpdate = do == "update"
+        self.label.setText(text)
+        self.doButton.setVisible(do is not None)
+        self.laterButton.setVisible(later is not None)
+        if do:
+            self.doButton.setText(getMessage("new-version-{}-label".format(do)))
+        if later:
+            self.laterButton.setText(getMessage("new-version-{}-label".format(later)))
+        self.frame.show()
+
+    def inBackground(self, work, done):
+        """The window goes on, and also closes, without waiting for this."""
+        from twisted.internet import reactor  # Only now, the window has to choose which one first
+
+        def run():
+            result, error = None, None
+            try:
+                result = work()
+            except Exception as problem:  # done always tells it, in the log or on the screen
+                error = problem
+            reactor.callFromThread(done, result, error)
+        self.busy = True
+        threading.Thread(target=run, name="update", daemon=True).start()
+
+    def log(self, error):
+        self.window.showMessage(getMessage("new-version-log-error").format(type(error).__name__, error))
+
+    def check(self, asked=False):
+        """At the start, or because someone asked. Only then it also tells that there is nothing new."""
+        if self.busy:
+            self.asked = self.asked or asked
+            return
+        self.asked = asked
+        if asked:
+            self.show(getMessage("new-version-looking-note"))
+
+        def work():
+            updater.removeLeftovers()
+            return updater.getNewest()
+        self.inBackground(work, self.checked)
+
+    def checked(self, release, error):
+        self.busy = False
+        self.release = release
+        if error:
+            self.log(error)
+            if self.asked:
+                self.show(getMessage("new-version-check-error"), "page", "close")
+        elif release:
+            self.show(getMessage("new-version-note").format(release.version), "update" if updater.getOwnFile() else "page", "later")
+        elif self.asked:
+            self.show(getMessage("new-version-none-note").format(updater.kinomate_version), None, "close")
+
+    def update(self):
+        from twisted.internet import reactor
+        if self.busy:
+            return
+        self.showProgress(0)
+        self.inBackground(lambda: updater.install(self.release, lambda percent: reactor.callFromThread(self.showProgress, percent)), self.updated)
+
+    def showProgress(self, percent):
+        self.show(getMessage("new-version-progress-note").format(self.release.version, percent))
+
+    def updated(self, _, error):
+        self.busy = False
+        if error is None:
+            self.window.close()  # The new one is starting, or waits until this one is gone
+            return
+        self.log(error)
+        name, again = (error.name, error.again) if isinstance(error, updater.UpdateError) else ("new-version-other-error", False)
+        self.show(getMessage(name).format(self.release.version), "update" if again else "page", "later")
+
+    def openPage(self):
+        QtGui.QDesktopServices.openUrl(QtCore.QUrl(updater.PAGE))
 
 
 class StartWindow(QtWidgets.QWidget):

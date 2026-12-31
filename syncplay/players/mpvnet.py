@@ -1,9 +1,11 @@
+# Changed for Kinomate in 2026, see NOTICE.md. The changes are GPL-3.0, the original is Apache-2.0
 import os
 from syncplay import constants
 from syncplay.players.mpv import MpvPlayer
 from syncplay.utils import playerPathExists
 
 class MpvnetPlayer(MpvPlayer):
+    glowSupported = False
 
 
     @staticmethod

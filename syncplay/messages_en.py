@@ -21,6 +21,10 @@ en = {
 
     # Client notifications
     "player-closed-notification": "The player is closed. You are still in the room. Click 'Open player' to continue.",
+    "video-empty-note": "Paste a link or open a file to start",
+    "video-menu-label": "Video in this window",
+    "side-menu-label": "Show people and chat",
+    "video-own-window-notification": "The video can't be shown in this window ({}), so mpv opens in its own window.",
     "friend-link-cut-notification": "The link of {} is too long to come along. Ask them to put it in the chat of another app, and paste it here.",
     "stremio-closed-error": "Stremio is not open on this PC, and this video comes from Stremio. Open Stremio, then the video starts by itself.",
     "link-wrong-error": "That is not a link that can be played. It starts with http:// or https://.",
@@ -33,6 +37,22 @@ en = {
     "log-copy-label": "Copy everything",
     "player-closed-note": "You closed the video. You are still in the room.",
     "not-connected-note": "Not connected. Trying again...",
+    "new-version-menu-label": "Check for updates",
+    "new-version-note": "Kinomate {} is out.",  # Version
+    "new-version-update-label": "Update",
+    "new-version-later-label": "Later",
+    "new-version-close-label": "Close",
+    "new-version-page-label": "Open the download page",
+    "new-version-looking-note": "Looking for a new version...",
+    "new-version-none-note": "You have the newest version, {}.",  # Version
+    "new-version-progress-note": "Downloading Kinomate {}: {}%. After that, Kinomate closes and opens again.",  # Version, number
+    "new-version-check-error": "Could not check for a new version. Try again later, or look at the download page.",
+    "new-version-broken-error": "The download stopped halfway. Nothing was changed, you can try again.",
+    "new-version-wrong-error": "The download is not what it should be, so Kinomate did not install it. You can get Kinomate {} from the download page.",  # Version
+    "new-version-folder-error": "Kinomate can't save the new version in the folder it is in. You can get Kinomate {} from the download page.",  # Version
+    "new-version-start-error": "Kinomate {} is downloaded, but could not be started. Close Kinomate and open it again, or get it from the download page.",  # Version
+    "new-version-other-error": "The update did not work. You can get Kinomate {} from the download page.",  # Version
+    "new-version-log-error": "Checking for a new version, or updating, did not work: {} {}",  # Kind of error, error
     "ready-button-label": "I'm ready",
     "not-ready-button-label": "I'm not ready",
     "person-ready": "Ready",
@@ -40,6 +60,16 @@ en = {
     "person-no-video": "No video",
     "no-video-title": "No video yet",
     "title-stremio": "Stremio video",
+    "glow-menu-label": "Glow for normal video",
+    "glow-off-label": "Off",
+    "glow-280-label": "Soft",
+    "glow-360-label": "Standard",
+    "glow-500-label": "Strong",
+    "glow-700-label": "Very strong",
+    "glow-1000-label": "Strongest",
+    "glow-hdr-note": "Needs an HDR screen with HDR switched on",
+    "glow-osd-on": "Glow: {}",
+    "glow-osd-off": "Glow: off",
     "now-paused": "Paused at {}",
     "now-playing": "Playing, {}",
     "joined-event": "{} joined",

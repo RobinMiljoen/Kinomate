@@ -100,7 +100,8 @@ class ConfigurationGetter(object):
             "alertTimeout": 5,
             "chatTimeout": 7,
             "publicServers": [],
-            "loadPlaylistFromFile": None
+            "loadPlaylistFromFile": None,
+            "glow": ""
         }
 
         self._defaultConfig = self._config.copy()
@@ -224,7 +225,8 @@ class ConfigurationGetter(object):
                 "chatBottomMargin", "chatDirectInput",
                 "chatMoveOSD", "chatOSDMargin",
                 "notificationTimeout", "alertTimeout",
-                "chatTimeout", "chatOutputEnabled"],
+                "chatTimeout", "chatOutputEnabled",
+                "glow"],
             "general": [
                 "language", "checkForUpdatesAutomatically",
                 "lastCheckedForUpdates"]

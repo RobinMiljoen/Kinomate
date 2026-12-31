@@ -1,3 +1,4 @@
+# Changed for Kinomate in 2026, see NOTICE.md. The changes are GPL-3.0, the original is Apache-2.0
 import os
 from syncplay import constants
 from syncplay.utils import findResourcePath
@@ -5,6 +6,7 @@ from syncplay.players.mpv import MpvPlayer
 from syncplay.players.ipc_iina import IINA
 
 class IinaPlayer(MpvPlayer):
+    glowSupported = False
 
     @staticmethod
     def run(client, playerPath, filePath, args):

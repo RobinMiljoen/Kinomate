@@ -46,11 +46,37 @@ Name: "{autodesktop}\Kinomate"; Filename: "{app}\Kinomate.exe"; Tasks: desktopic
 
 [Run]
 Filename: "{app}\Kinomate.exe"; Description: "Start Kinomate"; Flags: nowait postinstall skipifsilent
+Filename: "{app}\Kinomate.exe"; Flags: nowait; Check: IsUpdate
 
 [UninstallDelete]
 Type: filesandordirs; Name: "{app}\mpv"
 
 [Code]
+const
+  Closing = 'Kinomate-is-closing';  { The same name is in syncplay/updater.py }
+
+{ The Update button in Kinomate starts this with /SILENT /UPDATE=1 }
+function IsUpdate: Boolean;
+begin
+  Result := WizardSilent and (ExpandConstant('{param:UPDATE|0}') = '1');
+end;
+
+{ The old Kinomate has to be gone first, or its files are in use. Windows removes the mutex when it is }
+function InitializeSetup: Boolean;
+var
+  Tries: Integer;
+begin
+  Tries := 0;
+  while IsUpdate and CheckForMutexes(Closing) and (Tries < 240) do
+  begin
+    Sleep(250);
+    Tries := Tries + 1;
+  end;
+  Result := not (IsUpdate and CheckForMutexes(Closing));
+  if not Result then
+    MsgBox('Kinomate did not close, so it was not updated. Close it and try again.', mbError, MB_OK);
+end;
+
 function NeedsMpv: Boolean;
 begin
   Result := not (FileExists(ExpandConstant('{app}\mpv\mpv.exe')) and FileExists(ExpandConstant('{app}\mpv\{#MpvVersion}.txt')));

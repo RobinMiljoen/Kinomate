@@ -222,6 +222,36 @@ try:
     friend("play")
     time.sleep(1)
 
+    # The video is in Kinomate's own window, and that window gets the mouse and the keys
+    from pywinauto import keyboard, mouse
+    import win32process
+    ours = []
+    win32gui.EnumWindows(lambda handle, _: ours.append(handle) if win32gui.IsWindowVisible(handle) and win32gui.GetWindowText(handle).startswith("Kinomate") else None, None)
+    inside = []
+    if ours:
+        win32gui.EnumChildWindows(ours[0], lambda handle, _: inside.append(handle) if win32process.GetWindowThreadProcessId(handle)[1] in running("mpv.exe") else None, None)
+    ok("the video is inside the window", bool(inside), "%s %s" % (ours, inside))
+    if inside:
+        left, top, right, bottom = win32gui.GetWindowRect(inside[0])
+        ok("and fills its place", right - left > 300 and bottom - top > 200, "%d x %d" % (right - left, bottom - top))
+        place = ((left + right) // 2, (top + bottom) // 2)
+        mouse.click(coords=place)
+        time.sleep(1)
+        keyboard.send_keys("{SPACE}")
+        ok("the space bar pauses after a click", until(lambda: mpv("pause") is True, 6))
+        time.sleep(1)
+        keyboard.send_keys("{SPACE}")
+        ok("and plays again", until(lambda: mpv("pause") is False, 6))
+        mouse.double_click(coords=place)
+        time.sleep(3)
+        picture("2-full-screen")
+        left, top, right, bottom = win32gui.GetWindowRect(inside[0])
+        ok("a double click fills the screen", (right - left, bottom - top) == ImageGrab.grab().size, "%d x %d of %s" % (right - left, bottom - top, ImageGrab.grab().size))
+        keyboard.send_keys("{ESC}")
+        time.sleep(2)
+        picture("2-small-again")
+        ok("Escape goes back", win32gui.GetWindowRect(inside[0])[2] - win32gui.GetWindowRect(inside[0])[0] < right - left)
+
     for process in running("mpv.exe"):
         subprocess.run(["taskkill", "/F", "/PID", str(process)], capture_output=True)
     again = element(app, "Button", "Open the video again", 8)

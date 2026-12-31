@@ -11,11 +11,12 @@ import threading
 import ast
 
 from syncplay import constants
+from syncplay.players import glow
 from syncplay.messages import getMessage
 from syncplay.players.basePlayer import BasePlayer
 from syncplay.utils import getRuntimeDir, isURL, findResourcePath
 from syncplay.utils import isMacOS, isWindows, isASCII
-from syncplay.utils import playerPathExists
+from syncplay.utils import playerPathExists, getTitle
 from syncplay.vendor.python_mpv_jsonipc.python_mpv_jsonipc import MPV
 
 class MpvPlayer(BasePlayer):
@@ -30,6 +31,7 @@ class MpvPlayer(BasePlayer):
     alertOSDSupported = True
     chatOSDSupported = True
     speedSupported = True
+    glowSupported = True
     customOpenDialog = False
 
     @staticmethod
@@ -379,8 +381,20 @@ class MpvPlayer(BasePlayer):
         self.fileLoaded = False
         self.lastLoadedTime = None
 
+    def _setTitle(self, path):
+        """The same short name as in our own window, in mpv's title bar and controls. Never a piece of a long link.
+        A title that the video has itself (in the file, or from the site) is nicer, so then that one."""
+        if "title" in self._listener.mpv_arguments:
+            return  # Someone set their own
+        name = getTitle(path).replace("$", "$$").replace("}", "$}")  # mpv would fill in ${...}
+        title = ("${!options/force-media-title==:${media-title}}${?options/force-media-title==:"
+                 "${?metadata/by-key/title:${media-title}}${!metadata/by-key/title:" + name + "}}")
+        self._setProperty("title", title)
+        self._listener.sendLine(["change-list", "script-opts", "append", "osc-title=" + title])
+
     def _loadFile(self, filePath):
         self._clearFileLoaded()
+        self._setTitle(filePath)
         self._listener.sendLine(['loadfile', filePath], notReadyAfterThis=True)
 
     def setFeatures(self, featureList):
@@ -429,12 +443,27 @@ class MpvPlayer(BasePlayer):
         options_string = ", ".join(options)
         self._listener.sendLine(["script-message-to", "syncplayintf", "set_syncplayintf_options",  options_string])
         self._setOSDPosition()
+        if self.glowSupported:
+            self.sendGlow()
         socketPath = self._listener.mpv_arguments.get("input-ipc-server")
         if socketPath is not None:
             self._setProperty("input-ipc-server", socketPath)
 
+    def sendGlow(self):
+        nits = glow.getGlow(self._client)
+        if self._client._config["glow"] == "" and nits:
+            glow.rememberGlow(self._client, nits)  # The older way was found: from now on it is our own setting
+        if not nits and not self._client.glowBeforeOff:
+            return  # Not used: mpv stays exactly as without it
+        self._listener.sendLine(["change-list", "script-opts", "append", "kinomate-glow={}".format(nits)])
+        if not self._glowLoaded:
+            self._glowLoaded = True
+            self._listener.sendLine(["load-script", findResourcePath("glow.lua")])
+
     def _handleUnknownLine(self, line):
         self.mpvErrorCheck(line)
+        if line.strip() == "<kinomate-glow-toggle>":  # Exactly this, so a chat message can't do it
+            self.reactor.callFromThread(glow.toggleGlow, self._client)
         if "<chat>" in line:
             line = line.replace(constants.MPV_INPUT_BACKSLASH_SUBSTITUTE_CHARACTER, "\\")
             self._listener.sendChat(line[6:-7])
@@ -499,6 +528,7 @@ class MpvPlayer(BasePlayer):
         self._client.ui.showDebugMessage("File update")
         self.fileLoaded = True
         self.lastLoadedTime = time.time()
+        self._setTitle(self._filepath)  # Also for a video that was opened in mpv itself
         if self.lastResetTime:
             # The extra time for a slow link is over once it is loaded. Until then we tell the room 0:00, also when a friend already pressed play
             self.lastResetTime = min(self.lastResetTime, self.lastLoadedTime)
@@ -540,8 +570,10 @@ class MpvPlayer(BasePlayer):
         self.lastLoadedTime = None
         self.fileLoaded = False
         self.delayedFilePath = None
+        self._glowLoaded = False
 
     def _create_listener(self, playerPath, filePath, args):
+        self._listenerIsThere = threading.Event()
         try:
             self._listener = self.__Listener(self, self._playerIPCHandler, playerPath, filePath, args)
         except ValueError:
@@ -552,6 +584,8 @@ class MpvPlayer(BasePlayer):
         except AttributeError as e:
             self._client.ui.showErrorMessage("Could not load mpv: " + str(e))
             return
+        finally:
+            self._listenerIsThere.set()
         self._listener.setDaemon(True)
         self._listener.start()
 
@@ -575,12 +609,15 @@ class MpvPlayer(BasePlayer):
         self._pathAsk.wait()
 
     def mpv_log_handler(self, level, prefix, text):
+        self._listenerIsThere.wait()  # mpv can say something before we are done with starting it
         self.lineReceived(text)
 
     class __Listener(threading.Thread):
         def __init__(self, playerController, playerIPCHandler, playerPath, filePath, args):
             self.playerIPCHandler = playerIPCHandler
             self.playerPath = playerPath
+            if playerController.glowSupported:
+                args = [argument for argument in args or [] if not glow.isOldGlow(argument)]  # Ours takes its place
             self.mpv_arguments = playerController.getStartupArgs(args)
             self.mpv_running = True
             self.sendQueue = []
@@ -633,15 +670,7 @@ class MpvPlayer(BasePlayer):
                     env['PATH'] = python_executable + ':' + env['PATH']
                     env['PYTHONPATH'] = pythonPath
             try:
-                self.mpvpipe = self.playerIPCHandler(
-                    loglevel="info",
-                    ipc_socket=self._get_ipc_socket(),
-                    mpv_location=self.playerPath,
-                    log_handler=self.__playerController.mpv_log_handler,
-                    quit_callback=self.stop_client,
-                    env=env,
-                    **self.mpv_arguments
-                )
+                self.mpvpipe = self._startInOurWindow(env) or self._startMpv(env, self.mpv_arguments)
             except Exception as e:
                 self.quitReason = getMessage("media-player-error").format(str(e)) + " " + getMessage("mpv-failed-advice")
                 self.__playerController.reactor.callFromThread(self.__playerController._client.ui.showErrorMessage, self.quitReason, True)
@@ -649,6 +678,37 @@ class MpvPlayer(BasePlayer):
             self.__process = self.mpvpipe
             #self.mpvpipe.show_text("HELLO WORLD!", 1000)
             threading.Thread.__init__(self, name="MPV Listener")
+
+        def _startMpv(self, env, arguments, socketPath=None):
+            """With socketPath mpv runs already, in our own program."""
+            return self.playerIPCHandler(
+                start_mpv=socketPath is None,
+                loglevel="info",
+                ipc_socket=socketPath or self._get_ipc_socket(),
+                mpv_location=self.playerPath,
+                log_handler=self.__playerController.mpv_log_handler,
+                quit_callback=self.stop_client,
+                env=env,
+                **arguments
+            )
+
+        def _startInOurWindow(self, env):
+            """None if that is not possible, or not wanted. Then mpv gets its own window."""
+            self.video = self.videoPlayer = None
+            client = self.__playerController._client
+            video = client.ui.getVideo()
+            if not video:
+                return None
+            socketPath = self._get_ipc_socket()
+            try:
+                mpvpipe, self.videoPlayer = video.start(
+                    lambda arguments: self._startMpv(env, arguments) if arguments else self._startMpv(env, {}, socketPath), socketPath, self.mpv_arguments)
+            except Exception as e:
+                client.ui.showMessage(getMessage("video-own-window-notification").format(e), True)
+                client.ui.videoIsNotPossible()
+                return None
+            self.video = video
+            return mpvpipe
 
         def _get_ipc_socket(self):
             if isWindows():
@@ -763,6 +823,8 @@ class MpvPlayer(BasePlayer):
                 self.mpvpipe.terminate()
             except: #When mpv is already closed
                 pass
+            if self.videoPlayer:
+                self.video.ended.emit(self.videoPlayer)
             self.__playerController._takeLocksDown()
             self.__playerController.reactor.callFromThread(self.__playerController._client.playerClosed, self.__playerController)
 

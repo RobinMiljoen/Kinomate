@@ -20,11 +20,14 @@ Every changed Python file says so at the top. The exact changes: `git diff 99323
 - `client.py`, `constants.py`: stay in the room without a player, catch up with the room, calmer messages, safe handling of links, own settings file
 - `players/mpv.py`, `players/vlc.py`, `python_mpv_jsonipc.py`: closing the player no longer closes the app, no freeze
 - `clientManager.py`: closes the windows in order at the end, no crash
-- `ui/gui.py`, `ui/GuiConfiguration.py`, `ui/ConfigurationGetter.py`: the new buttons and the link bar, own name, no check for Syncplay updates
+- `ui/gui.py`, `ui/GuiConfiguration.py`, `ui/ConfigurationGetter.py`: the new buttons and the link bar, own name
+- `client.py`, `constants.py`, `ui/gui.py`: Syncplay's check for its own updates is gone, `updater.py` looks for a new Kinomate
 - `client.py`: shows and opens a link of a friend that is not in the shared playlist, joins a friend instead of starting again, says when Stremio is closed
 - `players/mpv.py`: play or a jump right after opening a link no longer pulls everyone back to 0:00
+- `client.py`: after a lost connection nobody goes back to 0:00. The idea for the check in `updateGlobalState` is from [pull request 837](https://github.com/Syncplay/syncplay/pull/837) for Syncplay, by soredake (Apache-2.0)
 - `players/mpv.py`: also, a folder called mpv is no longer taken for the player, and finding mpv on Windows
 - `players/playerFactory.py`: starts with the player someone already uses
+- `players/mpv.py`, `utils.py`, `ui/ConfigurationGetter.py`, `constants.py`, `client.py`: the glow for normal video, and a normal title in mpv (`players/basePlayer.py`, `players/mpvnet.py`, `players/iina.py`, `players/memento.py`: no glow there)
 - `players/mplayer.py`: no longer takes Windows Media Player for MPlayer
 - `ep_client.py`, `utils.py`: the Linux download starts players with the computer's own libraries
 - `utils.py`: finds the mpv from our installer, and writes errors to a file when there is no console
@@ -32,7 +35,7 @@ Every changed Python file says so at the top. The exact changes: `git diff 99323
 - Syncplay's logo is replaced by ours in every image of the app: `icon.ico`, `icon.icns`, `syncplay.png`, `syncplayAbout*.png`, `iina-bkg.png` and `hicolor/`. The file names stayed
 - `README.md` is new, `LICENSE` moved to `LICENSES/Apache-2.0.txt`, `.github/workflows/build.yml` only runs by hand
 
-New and ours, GPL-3.0: `syncplay/ui/look.py` (the look of the windows), `syncplay/players/defaultPlayer.py`, `packaging/`, `syncplay/resources/look-arrow.png`, `scripts/`, `tests/`, `mpv/`, `icon/`.
+New and ours, GPL-3.0: `syncplay/ui/look.py` (the look of the windows), `syncplay/ui/video.py` (the video inside the window), `syncplay/updater.py` (new versions), `syncplay/players/defaultPlayer.py`, `packaging/`, `syncplay/resources/look-arrow.png`, `syncplay/players/glow.py`, `syncplay/resources/glow.lua`, `syncplay/resources/anime-glow.glsl` (the glow shader, our own, from [StremGlow](https://github.com/RobinMiljoen/StremGlow)), `scripts/`, `tests/`, `mpv/`, `icon/`.
 
 ## Used, but not in this repository
 | Project | Licence |
