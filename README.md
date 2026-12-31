@@ -39,7 +39,7 @@ It needs mpv or VLC, from your package manager (the Flatpak versions can't be co
 - **Fixed:** the video jumping to 0:00 after the connection was gone for a moment, a freeze of up to two minutes when mpv stops, and a badly written link that made everyone in the room lose the connection again and again.
 
 ## Found a bug, or have an idea?
-Please tell us! [Open an issue](https://github.com/RobinMiljoen/SyncBloom-Syncplay/issues/new) for anything: a bug, a feature you miss, or something that could be easier or clearer. Small things are welcome too. You only need a free GitHub account.
+Please tell us! [Open an issue](https://github.com/RobinMiljoen/SyncBloom-Syncplay/issues/new/choose) for anything: a bug, a feature you miss, or something that could be easier or clearer. Small things are welcome too. You only need a free GitHub account.
 
 For a bug, please write what you did, what happened, your version of SyncBloom, and if you use Windows or Linux, and which video player. Issues are public, so leave out personal things, such as room names, passwords and private links.
 
