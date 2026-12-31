@@ -60,7 +60,6 @@ DEBUG_MODE = False
 
 # Changing these might be ok
 DELAYED_LOAD_WAIT_TIME = 2.5
-AUTOMATIC_UPDATE_CHECK_FREQUENCY = 7 * 86400  # Days converted into seconds
 DEFAULT_REWIND_THRESHOLD = 4
 MINIMUM_REWIND_THRESHOLD = 3
 DEFAULT_FASTFORWARD_THRESHOLD = 5
@@ -359,8 +358,6 @@ OSD_CHAT = "chat"
 CHATROOM_MODE = "Chatroom"
 SCROLLING_MODE = "Scrolling"
 
-SYNCPLAY_UPDATE_URL = "https://syncplay.pl/checkforupdate?{}"  # Params
-SYNCPLAY_DOWNLOAD_URL = "https://syncplay.pl/download/"
 SYNCPLAY_PUBLIC_SERVER_LIST_URL = "https://syncplay.pl/listpublicservers?{}"  # Params
 
 DEFAULT_TRUSTED_DOMAINS = ["youtube.com", "youtu.be"]

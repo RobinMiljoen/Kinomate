@@ -65,6 +65,8 @@ jobs:
           Get-ChildItem "$env:LOCALAPPDATA\Programs\Kinomate","$env:LOCALAPPDATA\Programs\Kinomate\mpv" | Select-Object Name, Length
       - name: Test the installed app
         run: python tests/windows.py "$env:LOCALAPPDATA\Programs\Kinomate\Kinomate.exe" out
+      - name: Update it like the Update button does
+        run: python tests/windows-update.py (Get-ChildItem *-Setup.exe).FullName "$env:LOCALAPPDATA\Programs\Kinomate"
       - name: Remove it again
         if: always()
         run: |

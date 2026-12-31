@@ -3,10 +3,11 @@
 # Syncplay's own code still makes every button, list and menu, and still does the work. This file only gives them
 # another place: what you need all the time is in the room window, the rest is in the menu and in two extra windows.
 import os
+import threading
 import time
 import urllib.parse
 
-from syncplay import constants, utils
+from syncplay import constants, updater, utils
 from syncplay.messages import getMessage
 from syncplay.vendor.Qt import QtCore, QtGui, QtWidgets
 from syncplay.vendor.Qt.QtCore import Qt
@@ -15,6 +16,7 @@ DARK = {"bg": "#2A2A2B", "side": "#232324", "field": "#1C1C1D", "line": "#3D3D3F
         "button": "#3A3A3C", "over": "#474749", "main": "#3A6EA5", "mainover": "#467DB8", "ready": "#6DB07F", "error": "#E58A8A"}
 LIGHT = {"bg": "#FAFAFA", "side": "#F0F0F1", "field": "#FFFFFF", "line": "#CFCFD2", "text": "#232325", "dim": "#66666B",
          "button": "#EDEDEF", "over": "#E0E0E3", "main": "#2F659E", "mainover": "#27578A", "ready": "#2B7440", "error": "#A8322F"}
+UPDATE_CHECK_DELAY = 4000  # Milliseconds after the room window opens
 PEOPLE_COLOURS = ("#4C7A9E", "#8A6A4A", "#5F7D5A", "#8A5A6B", "#6B6799", "#7A7345")
 STYLE = """
 QMainWindow, QDialog, QMessageBox, QInputDialog, QWidget#start {{ background: {bg}; }}
@@ -174,6 +176,8 @@ class RoomLook(object):
         layout.addWidget(self.makeTop())
         layout.addWidget(self.makeLinkNote())
         layout.addWidget(self.makeClosedNote())
+        self.update = UpdateNote(window, self.makeNote)
+        layout.addWidget(self.update.frame)
         body = QtWidgets.QHBoxLayout()
         body.setSpacing(0)
         body.addLayout(self.makeMiddle(), 1)
@@ -230,6 +234,7 @@ class RoomLook(object):
         menu.addSeparator()
         for action in (window.userguideAction, window.about, window.exitAction):
             menu.addAction(action)
+        menu.insertAction(window.about, menu.addAction(getMessage("new-version-menu-label"), lambda: self.update.check(True)))
         for action in menu.actions() + more.actions():
             action.setIcon(QtGui.QIcon())
         if window.editMenu is None:  # Only macOS has a real menu bar, at the top of the screen
@@ -430,6 +435,106 @@ class RoomLook(object):
                 if label is window.nowTitle:
                     label.setToolTip(escape(text))
         window.connectionLabel.setVisible(bool(client) and not (client._protocol and client._protocol.logged))
+
+
+class UpdateNote(object):
+    """The bar about a new version of Kinomate. The work is done in updater.py, and only after a click on Update."""
+
+    def __init__(self, window, makeNote):
+        self.window = window
+        self.release = None
+        self.busy = False
+        self.asked = False
+        self.label = QtWidgets.QLabel()
+        self.label.setWordWrap(True)
+        self.doButton = QtWidgets.QPushButton()
+        self.laterButton = QtWidgets.QPushButton()
+        makeMain(self.doButton)
+        self.frame = makeNote(self.label, (self.doButton, self.laterButton))
+        self.doButton.clicked.connect(lambda: self.update() if self.canUpdate else self.openPage())
+        self.laterButton.clicked.connect(self.frame.hide)
+        self.canUpdate = False
+        self.timer = QtCore.QTimer(window)
+        self.timer.setSingleShot(True)
+        self.timer.timeout.connect(self.check)
+        self.timer.start(UPDATE_CHECK_DELAY)
+
+    def show(self, text, do=None, later=None):
+        """do is None, "update" or "page"."""
+        self.canUpdate = do == "update"
+        self.label.setText(text)
+        self.doButton.setVisible(do is not None)
+        self.laterButton.setVisible(later is not None)
+        if do:
+            self.doButton.setText(getMessage("new-version-{}-label".format(do)))
+        if later:
+            self.laterButton.setText(getMessage("new-version-{}-label".format(later)))
+        self.frame.show()
+
+    def inBackground(self, work, done):
+        """The window goes on, and also closes, without waiting for this."""
+        from twisted.internet import reactor  # Only now, the window has to choose which one first
+
+        def run():
+            result, error = None, None
+            try:
+                result = work()
+            except Exception as problem:  # done always tells it, in the log or on the screen
+                error = problem
+            reactor.callFromThread(done, result, error)
+        self.busy = True
+        threading.Thread(target=run, name="update", daemon=True).start()
+
+    def log(self, error):
+        self.window.showMessage(getMessage("new-version-log-error").format(type(error).__name__, error))
+
+    def check(self, asked=False):
+        """At the start, or because someone asked. Only then it also tells that there is nothing new."""
+        if self.busy:
+            self.asked = self.asked or asked
+            return
+        self.asked = asked
+        if asked:
+            self.show(getMessage("new-version-looking-note"))
+
+        def work():
+            updater.removeLeftovers()
+            return updater.getNewest()
+        self.inBackground(work, self.checked)
+
+    def checked(self, release, error):
+        self.busy = False
+        self.release = release
+        if error:
+            self.log(error)
+            if self.asked:
+                self.show(getMessage("new-version-check-error"), "page", "close")
+        elif release:
+            self.show(getMessage("new-version-note").format(release.version), "update" if updater.getOwnFile() else "page", "later")
+        elif self.asked:
+            self.show(getMessage("new-version-none-note").format(updater.kinomate_version), None, "close")
+
+    def update(self):
+        from twisted.internet import reactor
+        if self.busy:
+            return
+        self.showProgress(0)
+        self.inBackground(lambda: updater.install(self.release, lambda percent: reactor.callFromThread(self.showProgress, percent)), self.updated)
+
+    def showProgress(self, percent):
+        self.show(getMessage("new-version-progress-note").format(self.release.version, percent))
+
+    def updated(self, _, error):
+        self.busy = False
+        if error is None:
+            self.window.close()  # The new one is starting, or waits until this one is gone
+            return
+        self.log(error)
+        name, again = (error.name, error.again) if isinstance(error, updater.UpdateError) else ("new-version-other-error", False)
+        self.show(getMessage(name).format(self.release.version), "update" if again else "page", "later")
+
+    def openPage(self):
+        QtGui.QDesktopServices.openUrl(QtCore.QUrl(updater.PAGE))
 
 
 class StartWindow(QtWidgets.QWidget):

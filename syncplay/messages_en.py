@@ -33,6 +33,22 @@ en = {
     "log-copy-label": "Copy everything",
     "player-closed-note": "You closed the video. You are still in the room.",
     "not-connected-note": "Not connected. Trying again...",
+    "new-version-menu-label": "Check for updates",
+    "new-version-note": "Kinomate {} is out.",  # Version
+    "new-version-update-label": "Update",
+    "new-version-later-label": "Later",
+    "new-version-close-label": "Close",
+    "new-version-page-label": "Open the download page",
+    "new-version-looking-note": "Looking for a new version...",
+    "new-version-none-note": "You have the newest version, {}.",  # Version
+    "new-version-progress-note": "Downloading Kinomate {}: {}%. After that, Kinomate closes and opens again.",  # Version, number
+    "new-version-check-error": "Could not check for a new version. Try again later, or look at the download page.",
+    "new-version-broken-error": "The download stopped halfway. Nothing was changed, you can try again.",
+    "new-version-wrong-error": "The download is not what it should be, so Kinomate did not install it. You can get Kinomate {} from the download page.",  # Version
+    "new-version-folder-error": "Kinomate can't save the new version in the folder it is in. You can get Kinomate {} from the download page.",  # Version
+    "new-version-start-error": "Kinomate {} is downloaded, but could not be started. Close Kinomate and open it again, or get it from the download page.",  # Version
+    "new-version-other-error": "The update did not work. You can get Kinomate {} from the download page.",  # Version
+    "new-version-log-error": "Checking for a new version, or updating, did not work: {} {}",  # Kind of error, error
     "ready-button-label": "I'm ready",
     "not-ready-button-label": "I'm not ready",
     "person-ready": "Ready",

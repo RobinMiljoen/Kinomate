@@ -72,6 +72,11 @@ try:
     if players:
         with open("/proc/%d/environ" % players[0], "rb") as file:
             ok("the player gets the computer's own libraries", b"/_internal" not in file.read())
+    with open("/proc/%d/environ" % kinomate.pid, "rb") as file:
+        settings = dict(line.split(b"=", 1) for line in file.read().split(b"\0") if b"=" in line)
+    program = os.readlink("/proc/%d/exe" % kinomate.pid)
+    ok("the Update button can find the AppImage", os.path.realpath(settings.get(b"APPIMAGE", b"").decode()) == os.path.realpath(app)
+       and program.startswith(os.path.realpath(settings.get(b"APPDIR", b"/none").decode()) + "/"), program)
     tell("play")
     time.sleep(4)
     ok("plays along", (mpv("time-pos") or 0) > 2, mpv("time-pos"))

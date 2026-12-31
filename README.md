@@ -30,6 +30,7 @@ It needs mpv or VLC, from your package manager (the Flatpak versions can't be co
 - **Links are easy.** In Stremio: right-click a source, copy the stream link, click Paste. Or type a link. It opens for everyone, paused at the start. A Stremio link needs Stremio open on every PC.
 - **A link from an unknown site asks first,** in one bar with the name of the site: Play, Always allow this site, or No. Links from sites you trust, and from Stremio itself, open right away.
 - **Calmer messages on the video.** "X paused" only when someone really paused, warnings once instead of several times a second, and "Sam opened a Stremio video" instead of a long link.
+- **Updates with one click.** When there is a new version, a bar in the window says so. Click Update: Kinomate downloads it from this page, checks that it is the right file, and opens again. Nothing happens before that click.
 - **Fixed:** a freeze of up to two minutes when mpv stops, and a badly written link that made everyone in the room lose the connection again and again.
 
 ## Ideas for later
@@ -53,6 +54,7 @@ This puts Kinomate in the app menu, next to a normal Syncplay if you have one, a
 |---|---|
 | `syncplay/` | The app. It keeps Syncplay's file names, so fixes from Syncplay are easy to take over |
 | `syncplay/ui/look.py` | The look of the windows |
+| `syncplay/updater.py` | Finds, downloads and installs a new version. It looks for the names `Kinomate-Setup.exe` and `Kinomate-Linux.AppImage` in the newest release, so keep those |
 | `scripts/` | Install and uninstall on Linux, and making the icons |
 | `packaging/` | Makes the downloads for Windows and Linux. GitHub does it after every change and tries both (`tests/windows.py`, `tests/appimage.py`). For a release: change `kinomate_version` in `syncplay/__init__.py`, then push a tag with the same number, like `v0.4` |
 | `mpv/uosc.conf` | Our settings for the uosc skin |

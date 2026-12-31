@@ -20,7 +20,8 @@ Every changed Python file says so at the top. The exact changes: `git diff 99323
 - `client.py`, `constants.py`: stay in the room without a player, catch up with the room, calmer messages, safe handling of links, own settings file
 - `players/mpv.py`, `players/vlc.py`, `python_mpv_jsonipc.py`: closing the player no longer closes the app, no freeze
 - `clientManager.py`: closes the windows in order at the end, no crash
-- `ui/gui.py`, `ui/GuiConfiguration.py`, `ui/ConfigurationGetter.py`: the new buttons and the link bar, own name, no check for Syncplay updates
+- `ui/gui.py`, `ui/GuiConfiguration.py`, `ui/ConfigurationGetter.py`: the new buttons and the link bar, own name
+- `client.py`, `constants.py`, `ui/gui.py`: Syncplay's check for its own updates is gone, `updater.py` looks for a new Kinomate
 - `client.py`: shows and opens a link of a friend that is not in the shared playlist, joins a friend instead of starting again, says when Stremio is closed
 - `players/mpv.py`: play or a jump right after opening a link no longer pulls everyone back to 0:00
 - `players/mpv.py`: also, a folder called mpv is no longer taken for the player, and finding mpv on Windows
@@ -32,7 +33,7 @@ Every changed Python file says so at the top. The exact changes: `git diff 99323
 - Syncplay's logo is replaced by ours in every image of the app: `icon.ico`, `icon.icns`, `syncplay.png`, `syncplayAbout*.png`, `iina-bkg.png` and `hicolor/`. The file names stayed
 - `README.md` is new, `LICENSE` moved to `LICENSES/Apache-2.0.txt`, `.github/workflows/build.yml` only runs by hand
 
-New and ours, GPL-3.0: `syncplay/ui/look.py` (the look of the windows), `syncplay/players/defaultPlayer.py`, `packaging/`, `syncplay/resources/look-arrow.png`, `scripts/`, `tests/`, `mpv/`, `icon/`.
+New and ours, GPL-3.0: `syncplay/ui/look.py` (the look of the windows), `syncplay/updater.py` (new versions), `syncplay/players/defaultPlayer.py`, `packaging/`, `syncplay/resources/look-arrow.png`, `scripts/`, `tests/`, `mpv/`, `icon/`.
 
 ## Used, but not in this repository
 | Project | Licence |

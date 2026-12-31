@@ -7,7 +7,6 @@ import time
 import urllib.error
 import urllib.parse
 import urllib.request
-from datetime import datetime
 from functools import wraps
 from platform import python_version
 
@@ -22,7 +21,7 @@ from syncplay.utils import isLinux, isWindows, isMacOS
 from syncplay.utils import formatTime, sameFilename, sameFilesize, sameFileduration, RoomPasswordProvider, formatSize, isURL
 from syncplay.vendor import Qt
 from syncplay.vendor.Qt import QtCore, QtWidgets, QtGui, __binding__, __binding_version__, __qt_version__, IsPySide, IsPySide2, IsPySide6
-from syncplay.vendor.Qt.QtCore import Qt, QSettings, QSize, QPoint, QUrl, QLine, QDateTime
+from syncplay.vendor.Qt.QtCore import Qt, QSettings, QSize, QPoint, QUrl, QLine
 applyDPIScaling = True
 if isLinux():
     applyDPIScaling = False
@@ -42,7 +41,6 @@ elif IsPySide2:
 if isMacOS() and IsPySide:
     from Foundation import NSURL
     from Cocoa import NSString, NSUTF8StringEncoding
-lastCheckedForUpdates = None
 from syncplay.vendor import darkdetect
 if isMacOS() or isWindows():
     isDarkMode = darkdetect.isDark()
@@ -2029,54 +2027,6 @@ class MainWindow(QtWidgets.QMainWindow):
         else:
             self.autoplayPushButton.setIcon(QtGui.QPixmap(resourcespath + 'empty_checkbox.png'))
 
-    def automaticUpdateCheck(self):
-        currentDateTimeValue = QDateTime.currentDateTime()
-        if not self.config['checkForUpdatesAutomatically']:
-            return
-        try:
-            if self.config['lastCheckedForUpdates']:
-                configLastChecked = datetime.strptime(self.config["lastCheckedForUpdates"], "%Y-%m-%d %H:%M:%S.%f")
-                if self.lastCheckedForUpdates is None or configLastChecked > self.lastCheckedForUpdates.toPython():
-                    self.lastCheckedForUpdates = QDateTime.fromString(self.config["lastCheckedForUpdates"], 'yyyy-MM-dd HH-mm-ss')
-            if self.lastCheckedForUpdates is None:
-                self.checkForUpdates()
-            else:
-                timeDelta = currentDateTimeValue.toPython() - self.lastCheckedForUpdates.toPython()
-                if timeDelta.total_seconds() > constants.AUTOMATIC_UPDATE_CHECK_FREQUENCY:
-                    self.checkForUpdates()
-        except Exception as e:
-            self.showDebugMessage("Automatic check for updates failed. An update check was manually trigggered. Reason: {}".format(str(e)))
-            self.checkForUpdates()
-
-    def userCheckForUpdates(self):
-        self.checkForUpdates(userInitiated=True)
-
-    @needsClient
-    def checkForUpdates(self, userInitiated=False):
-        self.lastCheckedForUpdates = QDateTime.currentDateTime()
-        updateStatus, updateMessage, updateURL, self.publicServerList = self._syncplayClient.checkForUpdate(userInitiated)
-
-        if updateMessage is None:
-            if updateStatus == "uptodate":
-                updateMessage = getMessage("syncplay-uptodate-notification")
-            elif updateStatus == "updateavailale":
-                updateMessage = getMessage("syncplay-updateavailable-notification")
-            else:
-                import syncplay
-                updateMessage = getMessage("update-check-failed-notification").format(syncplay.version)
-                if userInitiated == True:
-                    updateURL = constants.SYNCPLAY_DOWNLOAD_URL
-        if updateURL is not None:
-            reply = QtWidgets.QMessageBox.question(
-                self, "Kinomate",
-                updateMessage, QtWidgets.QMessageBox.StandardButton.Yes | QtWidgets.QMessageBox.StandardButton.No)
-            if reply == QtWidgets.QMessageBox.Yes:
-                self.QtGui.QDesktopServices.openUrl(QUrl(updateURL))
-        elif userInitiated:
-            QtWidgets.QMessageBox.information(self, "Kinomate", updateMessage)
-        else:
-            self.showMessage(updateMessage)
-
     def dragEnterEvent(self, event):
         data = event.mimeData()
         urls = data.urls()
@@ -2182,9 +2132,6 @@ class MainWindow(QtWidgets.QMainWindow):
         settings.setValue("autoplayMinUsers", self.autoplayThresholdSpinbox.value())
         settings.endGroup()
         settings = QSettings("Kinomate", "Interface")
-        settings.beginGroup("Update")
-        settings.setValue("lastCheckedQt", self.lastCheckedForUpdates)
-        settings.endGroup()
         settings.beginGroup("PublicServerList")
         if self.publicServerList:
             settings.setValue("publicServers", self.publicServerList)
@@ -2220,9 +2167,6 @@ class MainWindow(QtWidgets.QMainWindow):
         self.autoplayThresholdSpinbox.blockSignals(False)
         settings.endGroup()
         settings = QSettings("Kinomate", "Interface")
-        settings.beginGroup("Update")
-        self.lastCheckedForUpdates = settings.value("lastCheckedQt", None)
-        settings.endGroup()
         settings.beginGroup("PublicServerList")
         self.publicServerList = settings.value("publicServers", None)
 
@@ -2232,7 +2176,6 @@ class MainWindow(QtWidgets.QMainWindow):
         self.console.setDaemon(True)
         self.newWatchlist = []
         self.publicServerList = []
-        self.lastCheckedForUpdates = None
         self._syncplayClient = None
         self.folderSearchEnabled = True
         self.hideEmptyRooms = False
