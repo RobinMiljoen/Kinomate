@@ -16,6 +16,14 @@ permissions:
   contents: read
 
 jobs:
+  # Fails at once if CHANGELOG.md does not say what is new in this version. So look at the run of main before you make the tag
+  news:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+      - run: python3 packaging/release-notes.py
+
   windows:
     runs-on: windows-2025
     timeout-minutes: 25
@@ -213,7 +221,7 @@ jobs:
 
   release:
     if: startsWith(github.ref, 'refs/tags/v')
-    needs: [windows-test, linux-test, flatpak-test]
+    needs: [news, windows-test, linux-test, flatpak-test]
     runs-on: ubuntu-24.04
     permissions:
       contents: write
@@ -229,10 +237,11 @@ jobs:
         run: |
           version=$(python3 -c "import re; print(re.search(r\"syncbloom_version = '(.+?)'\", open('syncplay/__init__.py').read())[1])")
           [ "v$version" = "$TAG" ] || { echo "The tag is $TAG, but the version is $version"; exit 1; }
+          python3 packaging/release-notes.py > notes.md
           # The Update button of Kinomate 0.5 to 0.7, our old name, looks for these two names. They are the same files
           cp files/windows/SyncBloom-Setup.exe files/windows/Kinomate-Setup.exe
           cp files/linux/SyncBloom-Linux.AppImage files/linux/Kinomate-Linux.AppImage
-          gh release create "$TAG" files/windows/SyncBloom-Setup.exe files/linux/SyncBloom-Linux.AppImage files/flatpak/SyncBloom.flatpak files/flatpak/SyncBloom.flatpakref files/windows/Kinomate-Setup.exe files/linux/Kinomate-Linux.AppImage --verify-tag --title "SyncBloom $version" --notes-file packaging/release-notes.md
+          gh release create "$TAG" files/windows/SyncBloom-Setup.exe files/linux/SyncBloom-Linux.AppImage files/flatpak/SyncBloom.flatpak files/flatpak/SyncBloom.flatpakref files/windows/Kinomate-Setup.exe files/linux/Kinomate-Linux.AppImage --verify-tag --title "SyncBloom $version" --notes-file notes.md
 
   # The page that the Flatpak updates from: https://robinmiljoen.github.io/SyncBloom-Syncplay
   # Failed after the release was made? Run only this job again, on the page of this run
