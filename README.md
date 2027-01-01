@@ -7,38 +7,47 @@ SyncBloom is [Syncplay](https://syncplay.pl) with changes that make it calmer an
 **Status: early test version,** for Windows and Linux. Every release is tested on both by GitHub first.
 
 ## Get it on Windows
-1. Download [SyncBloom-Setup.exe](https://github.com/RobinMiljoen/SyncBloom-Syncplay/releases/latest/download/SyncBloom-Setup.exe) and open it.
-2. Windows may say "Windows protected your PC", because the app is new and not signed (that costs money every year). Click **More info**, then **Run anyway**.
-3. Type your name and the room you agreed on, and click **Join**.
+For Windows 10 or 11 (64-bit). Everything you need comes along.
+1. **Download** [SyncBloom-Setup.exe](https://github.com/RobinMiljoen/SyncBloom-Syncplay/releases/latest/download/SyncBloom-Setup.exe) and open it.
+2. **Does Windows say "Windows protected your PC"?** Click **More info**, then **Run anyway**. It says that because the app is new and not signed, which costs money every year.
+3. **Type your name and a room,** and click **Join**. Friends who type the same room watch along.
 
-It needs Windows 10 or 11 (64-bit), and no administrator. The video player mpv comes along, straight from [mpv's own page](https://github.com/mpv-player/mpv/releases). Remove it like any other app, in Windows' Settings.
+To remove it: Windows' Settings, Apps.
 
 ## Get it on Linux
-Copy these into a terminal, one at a time. It needs a 64-bit PC.
-1. Install the video player mpv, with the part that shows the video inside SyncBloom. On Ubuntu, Mint or Debian:
-   ```bash
-   sudo apt install mpv libmpv2
-   ```
-   On Arch or CachyOS:
-   ```bash
-   sudo pacman -S --needed mpv
-   ```
-   On another system, install mpv from its own software store. Not the Flatpak of mpv or VLC: SyncBloom can't control those.
-2. Download SyncBloom to your home folder:
-   ```bash
-   curl -fL -o ~/SyncBloom.AppImage https://github.com/RobinMiljoen/SyncBloom-Syncplay/releases/latest/download/SyncBloom-Linux.AppImage
-   ```
-3. Allow it to run, and open it:
-   ```bash
-   chmod +x ~/SyncBloom.AppImage && ~/SyncBloom.AppImage
-   ```
-4. Type your name and the room you agreed on, and click **Join**.
+For a 64-bit PC. Open a terminal and copy these three commands, one at a time.
 
-**Next time,** open `SyncBloom.AppImage` in your home folder. This one file is the whole app: nothing is installed, so it is not in your app menu. New versions come with the Update button in the window.
+**1. Install mpv,** the video player that SyncBloom uses.
 
-**Remove it:** delete that file, and `~/.local/share/applications/syncbloom-link.desktop`. Your settings stay in `~/.config/syncbloom.ini` and `~/.config/SyncBloom`.
+Ubuntu, Mint or Debian:
+```bash
+sudo apt install mpv libmpv2
+```
+Arch or CachyOS:
+```bash
+sudo pacman -S --needed mpv
+```
 
-All versions are under [Releases](https://github.com/RobinMiljoen/SyncBloom-Syncplay/releases).
+**2. Download SyncBloom** to your home folder:
+```bash
+curl -fL -o ~/SyncBloom.AppImage https://github.com/RobinMiljoen/SyncBloom-Syncplay/releases/latest/download/SyncBloom-Linux.AppImage
+```
+
+**3. Open it:**
+```bash
+chmod +x ~/SyncBloom.AppImage && ~/SyncBloom.AppImage
+```
+Type your name and a room, and click **Join**. Friends who type the same room watch along.
+
+| Question | Answer |
+|---|---|
+| How do I open it next time? | Open `SyncBloom.AppImage` in your home folder. It is not in your app menu, because nothing gets installed |
+| How do I update? | Click **Update** when SyncBloom says there is a new version |
+| How do I remove it? | Delete `SyncBloom.AppImage`. To remove everything, also delete `~/.config/syncbloom.ini`, `~/.config/SyncBloom` and `~/.local/share/applications/syncbloom-link.desktop` |
+| I have another Linux | Install mpv from its own software store, then do steps 2 and 3 |
+| It can't find my player | SyncBloom can't use the Flatpak version of mpv or VLC. Install the normal one |
+
+Older versions are under [Releases](https://github.com/RobinMiljoen/SyncBloom-Syncplay/releases).
 
 **Not made by the people of Syncplay, and not connected to them.** The name and logo of Syncplay are theirs. Our icon is their logo in other colours, to show what SyncBloom is built on. Problems with SyncBloom belong here, not with them.
 
