@@ -15,24 +15,22 @@ For Windows 10 or 11 (64-bit). Everything you need comes along.
 To remove it: Windows' Settings, Apps.
 
 ## Get it on Linux
-**The same for every Linux.** The video player is inside, so there is nothing else to install. For a 64-bit PC that has Flatpak (most have it, CachyOS and Arch: `sudo pacman -S --needed flatpak`). Copy these into a terminal, one at a time.
+**The same for every Linux.** Everything you need comes along, also the video player. For a 64-bit PC.
 
-**1. Download it:**
+**1. Install it.** Copy this into a terminal, and answer every question with `y`. The first time it also downloads a base, up to about 1 GB.
 ```bash
-curl -fL -o ~/SyncBloom.flatpak https://github.com/RobinMiljoen/SyncBloom-Syncplay/releases/latest/download/SyncBloom.flatpak
+flatpak install --user https://robinmiljoen.github.io/SyncBloom-Syncplay/SyncBloom.flatpakref
 ```
-**2. Install it.** Answer every question with `y` and Enter. The first time it can also download a base of several hundred MB.
-```bash
-flatpak install --user ~/SyncBloom.flatpak
-```
-**3. Open SyncBloom** from your app menu, type your name and a room, and click **Join**. Not in the menu yet? Log out and in once, or:
-```bash
-flatpak run io.github.robinmiljoen.SyncBloom
-```
+**2. Open SyncBloom** from your app menu, type your name and a room, and click **Join**. Friends who type the same room watch along.
 
-This Flatpak is new. It does not update by itself yet: for a new version, do steps 1 and 2 again. Does something not work? See [other ways to install](#other-ways-to-install), at the bottom.
-
-Remove it: `flatpak uninstall --user io.github.robinmiljoen.SyncBloom`
+| Question | Answer |
+|---|---|
+| `flatpak: command not found`? | Install Flatpak first. CachyOS and Arch: `sudo pacman -S flatpak`. Ubuntu, Mint and Debian: `sudo apt install flatpak` |
+| Not in the app menu? | Log out and in once, or type `flatpak run io.github.robinmiljoen.SyncBloom` |
+| How do I update? | Click **Update** when SyncBloom says there is a new version |
+| How do I remove it? | `flatpak uninstall --user io.github.robinmiljoen.SyncBloom` |
+| Installed on 1 January 2027, from the file `SyncBloom.flatpak` (0.9.1)? | That one can't update. Remove it with the line above, and do step 1 again. Your settings stay |
+| Something does not work? | See [other ways to install](#other-ways-to-install), at the bottom |
 
 **Not made by the people of Syncplay, and not connected to them.** The name and logo of Syncplay are theirs. Our icon is their logo in other colours, to show what SyncBloom is built on. Problems with SyncBloom belong here, not with them.
 
@@ -83,12 +81,14 @@ This puts SyncBloom in the app menu, next to a normal Syncplay if you have one, 
 | `syncplay/openlink.py` | Takes links from other apps, and passes them to the SyncBloom that is already open |
 | `syncplay/watched.py` | Tells StremBloom what was watched, over a local socket or pipe that websites can't reach. What is still waiting is in `watched.json` in SyncBloom's data folder (`~/.local/share/syncbloom`, on Windows `%LOCALAPPDATA%\SyncBloom`) |
 | `syncplay/updater.py` | Finds, downloads and installs a new version. It looks for the names `SyncBloom-Setup.exe` and `SyncBloom-Linux.AppImage` in the newest release, so keep those. Kinomate 0.5 to 0.7, our old name, looks for `Kinomate-Setup.exe` and `Kinomate-Linux.AppImage` |
+| `syncplay/flatpakupdate.py` | The same for the Flatpak: it asks Flatpak to do it. The new version comes from [our own page](https://robinmiljoen.github.io/SyncBloom-Syncplay) and must have our signature (`packaging/flatpak/syncbloom.gpg`) |
 | `syncplay/oldname.py` | Copies the settings of Kinomate, once |
 | `scripts/` | Install and uninstall on Linux, and making the icons |
-| `packaging/` | Makes the downloads for Windows and Linux. GitHub does it after every change and tries both (`tests/windows.py`, `tests/appimage.py`). For a release: change `syncbloom_version` in `syncplay/__init__.py`, then push a tag with the same number, like `v0.4` |
+| `packaging/` | Makes the downloads for Windows and Linux. GitHub does it after every change and tries them (`tests/windows.py`, `tests/appimage.py`). The Flatpak is in `packaging/flatpak/`, `build.sh` there makes it on your own PC. For a release: change `syncbloom_version` in `syncplay/__init__.py`, then push a tag with the same number, like `v0.4` |
 | `mpv/uosc.conf` | Our settings for the uosc skin |
 | `icon/` | Syncplay's logo, and the title above. `scripts/make-icons.sh` changes the colours and makes every icon |
 | `tests/test.sh` | Tests the app next to the original Syncplay, a few minutes. The parts with a picture run on an invisible screen and need KDE |
+| `tests/flatpak.sh`, `tests/flatpak-update.sh` | The Flatpak on an invisible screen, and a real update of it. Run `packaging/flatpak/build.sh` first |
 | `tests/real-syncplay.sh` | The original Syncplay and SyncBloom together in one room, about a minute |
 
 `ci/`, `docs/`, `GNUmakefile`, `setup.py` and the `build` files in the main folder are Syncplay's own and still use its name. They are not adapted yet: don't share packages made with them.
