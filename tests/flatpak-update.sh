@@ -17,7 +17,7 @@ F=0; ok() { if [ "$2" = 1 ]; then echo "ok   flatpak update: $1"; else echo "FAI
 export GNUPGHOME=$S/gnupg; mkdir -m 700 "$GNUPGHOME"
 key() { gpg --batch --quiet --passphrase '' --quick-generate-key "$1" rsa2048 sign never 2> /dev/null; gpg --export "$1" > "$S/$1.gpg"; }
 key test; key other
-site() { KEY=$S/$1.gpg OUT=$S/$2 "$R/packaging/flatpak/site.sh" "$3" > "$S/site-$2.log" 2>&1 || { cat "$S/site-$2.log"; exit 1; }; }
+site() { PUBLIC_KEY_FILE=$S/$1.gpg OUT=$S/$2 "$R/packaging/flatpak/site.sh" "$3" > "$S/site-$2.log" 2>&1 || { cat "$S/site-$2.log"; exit 1; }; }
 ffmpeg -v error -f lavfi -i testsrc=s=320x180:r=24:d=60 -c:v libx264 -preset ultrafast "$S/clip.mkv" || exit 1
 site test old "$R/build/flatpak/SyncBloom.flatpak"
 # The newer one is the same app with another commit

@@ -168,12 +168,13 @@ jobs:
           path: build/signed
       - if: startsWith(github.ref, 'refs/tags/v')
         env:
-          KEY: ${{ secrets.FLATPAK_GPG_KEY }}
+          SECRET_KEY: ${{ secrets.FLATPAK_GPG_KEY }}
         run: |
           sudo apt-get update -q
           sudo apt-get install -yq flatpak ostree
           export GNUPGHOME=$(mktemp -d)
-          gpg --batch --quiet --import <<< "$KEY"
+          gpg --batch --quiet --import <<< "$SECRET_KEY"
+          unset SECRET_KEY
           mv build/signed/SyncBloom.flatpak unsigned.flatpak
           packaging/flatpak/site.sh unsigned.flatpak
           rm -rf "$GNUPGHOME"
