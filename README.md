@@ -14,10 +14,31 @@ SyncBloom is [Syncplay](https://syncplay.pl) with changes that make it calmer an
 It needs Windows 10 or 11 (64-bit), and no administrator. The video player mpv comes along, straight from [mpv's own page](https://github.com/mpv-player/mpv/releases). Remove it like any other app, in Windows' Settings.
 
 ## Get it on Linux
-1. Download [SyncBloom-Linux.AppImage](https://github.com/RobinMiljoen/SyncBloom-Syncplay/releases/latest/download/SyncBloom-Linux.AppImage), make it executable (right-click, Properties, Permissions) and open it.
-2. Type your name and the room you agreed on, and click **Join**.
+Copy these into a terminal, one at a time. It needs a 64-bit PC.
+1. Install the video player mpv, with the part that shows the video inside SyncBloom. On Ubuntu, Mint or Debian:
+   ```bash
+   sudo apt install mpv libmpv2
+   ```
+   On Arch or CachyOS:
+   ```bash
+   sudo pacman -S --needed mpv
+   ```
+   On another system, install mpv from its own software store. Not the Flatpak of mpv or VLC: SyncBloom can't control those.
+2. Download SyncBloom to your home folder:
+   ```bash
+   curl -fL -o ~/SyncBloom.AppImage https://github.com/RobinMiljoen/SyncBloom-Syncplay/releases/latest/download/SyncBloom-Linux.AppImage
+   ```
+3. Allow it to run, and open it:
+   ```bash
+   chmod +x ~/SyncBloom.AppImage && ~/SyncBloom.AppImage
+   ```
+4. Type your name and the room you agreed on, and click **Join**.
 
-It needs mpv or VLC, from your package manager (the Flatpak versions can't be controlled). For the video inside SyncBloom it also needs mpv's library: on Ubuntu, Mint and Debian that is the package `libmpv2`, on Arch and CachyOS it comes with mpv. All versions are under [Releases](https://github.com/RobinMiljoen/SyncBloom-Syncplay/releases).
+**Next time,** open `SyncBloom.AppImage` in your home folder. This one file is the whole app: nothing is installed, so it is not in your app menu. New versions come with the Update button in the window.
+
+**Remove it:** delete that file, and `~/.local/share/applications/syncbloom-link.desktop`. Your settings stay in `~/.config/syncbloom.ini` and `~/.config/SyncBloom`.
+
+All versions are under [Releases](https://github.com/RobinMiljoen/SyncBloom-Syncplay/releases).
 
 **Not made by the people of Syncplay, and not connected to them.** The name and logo of Syncplay are theirs. Our icon is their logo in other colours, to show what SyncBloom is built on. Problems with SyncBloom belong here, not with them.
 
