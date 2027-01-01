@@ -4,7 +4,7 @@ Watch films, series and anime in sync with friends. Friends can also keep using 
 
 **Windows** (10 or 11): download **SyncBloom-Setup.exe** and open it. If Windows says "Windows protected your PC", click **More info**, then **Run anyway**: the app is new and not signed. The video player mpv comes along.
 
-**Linux** (64-bit): follow the [steps to copy](https://github.com/RobinMiljoen/SyncBloom-Syncplay#get-it-on-linux). **SyncBloom.flatpak** is the easiest: the same on every Linux, with the video player inside. It is new and only tried briefly. **SyncBloom-Linux.AppImage** uses the mpv or VLC of your own computer.
+**Linux** (64-bit): follow the [steps to copy](https://github.com/RobinMiljoen/SyncBloom-Syncplay#get-it-on-linux). **SyncBloom.flatpak** is the easiest: the same on every Linux, with the video player inside. **SyncBloom-Linux.AppImage** uses the mpv or VLC of your own computer.
 
 Then type your name and a room, and click **Join**.
 

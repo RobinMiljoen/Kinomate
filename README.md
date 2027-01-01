@@ -21,7 +21,7 @@ To remove it: Windows' Settings, Apps.
 ```bash
 curl -fL -o ~/SyncBloom.flatpak https://github.com/RobinMiljoen/SyncBloom-Syncplay/releases/latest/download/SyncBloom.flatpak
 ```
-**2. Install it.** It asks a question: press Enter. The first time it can also download a base of several hundred MB.
+**2. Install it.** Answer every question with `y` and Enter. The first time it can also download a base of several hundred MB.
 ```bash
 flatpak install --user ~/SyncBloom.flatpak
 ```
@@ -30,51 +30,9 @@ flatpak install --user ~/SyncBloom.flatpak
 flatpak run io.github.robinmiljoen.SyncBloom
 ```
 
-This Flatpak is new and only tried briefly. It does not update by itself yet: for a new version, do steps 1 and 2 again. Does something not work? Use the AppImage below.
+This Flatpak is new. It does not update by itself yet: for a new version, do steps 1 and 2 again. Does something not work? See [other ways to install](#other-ways-to-install), at the bottom.
 
 Remove it: `flatpak uninstall --user io.github.robinmiljoen.SyncBloom`
-
-## Or the AppImage
-This one uses the mpv or VLC of your own computer.
-
-For a 64-bit PC. Open a terminal and do these three steps.
-
-**1. Install mpv,** the video player that SyncBloom uses. **Copy only the line for your Linux:**
-
-**Arch, CachyOS, EndeavourOS or Manjaro:**
-```bash
-sudo pacman -S --needed mpv
-```
-**Ubuntu, Mint, Debian or Pop!_OS:**
-```bash
-sudo apt install mpv libmpv2
-```
-**Fedora:**
-```bash
-sudo dnf install mpv mpv-libs
-```
-Does it say `apt: command not found`, or the same about `pacman` or `dnf`? Then that line is for another Linux. Take one of the others, nothing is broken.
-
-**2. Download SyncBloom** to your home folder:
-```bash
-curl -fL -o ~/SyncBloom.AppImage https://github.com/RobinMiljoen/SyncBloom-Syncplay/releases/latest/download/SyncBloom-Linux.AppImage
-```
-
-**3. Open it:**
-```bash
-chmod +x ~/SyncBloom.AppImage && ~/SyncBloom.AppImage
-```
-Type your name and a room, and click **Join**. Friends who type the same room watch along.
-
-| Question | Answer |
-|---|---|
-| How do I open it next time? | Open `SyncBloom.AppImage` in your home folder. It is not in your app menu, because nothing gets installed |
-| How do I update? | Click **Update** when SyncBloom says there is a new version |
-| How do I remove it? | Delete `SyncBloom.AppImage`. To remove everything, also delete `~/.config/syncbloom.ini`, `~/.config/SyncBloom` and `~/.local/share/applications/syncbloom-link.desktop` |
-| I have another Linux | Install mpv from its own software store, then do steps 2 and 3 |
-| It can't find my player | SyncBloom can't use the Flatpak version of mpv or VLC. Install the normal one |
-
-Older versions are under [Releases](https://github.com/RobinMiljoen/SyncBloom-Syncplay/releases).
 
 **Not made by the people of Syncplay, and not connected to them.** The name and logo of Syncplay are theirs. Our icon is their logo in other colours, to show what SyncBloom is built on. Problems with SyncBloom belong here, not with them.
 
@@ -152,3 +110,55 @@ The changes in this project were written with AI (Claude). They build on the wor
 SyncBloom is free. Use it, copy it and change it as you like. Please don't sell it. (That is a request, not an extra rule: the licence below is what counts.)
 
 [GPL-3.0](LICENSE) for SyncBloom as a whole and for our changes. Syncplay's own code stays under the [Apache License 2.0](LICENSES/Apache-2.0.txt), which allows this.
+
+## Other ways to install
+<details>
+<summary>Linux without Flatpak: the AppImage</summary>
+
+This one uses the mpv or VLC of your own computer.
+
+For a 64-bit PC. Open a terminal and do these three steps.
+
+**1. Install mpv,** the video player that SyncBloom uses. **Copy only the line for your Linux:**
+
+**Arch, CachyOS, EndeavourOS or Manjaro:**
+```bash
+sudo pacman -S --needed mpv
+```
+**Ubuntu, Mint, Debian or Pop!_OS:**
+```bash
+sudo apt install mpv libmpv2
+```
+**Fedora:**
+```bash
+sudo dnf install mpv mpv-libs
+```
+Does it say `apt: command not found`, or the same about `pacman` or `dnf`? Then that line is for another Linux. Take one of the others, nothing is broken.
+
+**2. Download SyncBloom** to your home folder:
+```bash
+curl -fL -o ~/SyncBloom.AppImage https://github.com/RobinMiljoen/SyncBloom-Syncplay/releases/latest/download/SyncBloom-Linux.AppImage
+```
+
+**3. Open it:**
+```bash
+chmod +x ~/SyncBloom.AppImage && ~/SyncBloom.AppImage
+```
+Type your name and a room, and click **Join**. Friends who type the same room watch along.
+
+| Question | Answer |
+|---|---|
+| How do I open it next time? | Open `SyncBloom.AppImage` in your home folder. It is not in your app menu, because nothing gets installed |
+| How do I update? | Click **Update** when SyncBloom says there is a new version |
+| How do I remove it? | Delete `SyncBloom.AppImage`. To remove everything, also delete `~/.config/syncbloom.ini`, `~/.config/SyncBloom` and `~/.local/share/applications/syncbloom-link.desktop` |
+| I have another Linux | Install mpv from its own software store, then do steps 2 and 3 |
+| It can't find my player | SyncBloom can't use the Flatpak version of mpv or VLC. Install the normal one |
+
+</details>
+
+<details>
+<summary>Older versions, for Windows and Linux</summary>
+
+They are all still under [Releases](https://github.com/RobinMiljoen/SyncBloom-Syncplay/releases). Open a version and download the file for your computer.
+
+</details>
