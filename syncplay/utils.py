@@ -41,6 +41,11 @@ def isBSD():
     return constants.OS_BSD in sys.platform or sys.platform.startswith(constants.OS_DRAGONFLY)
 
 
+def getFlatpakName():
+    """Our name as a Flatpak, or an empty text if we are not one. Then we can't use programs of the computer, and Flatpak does the updates."""
+    return os.environ.get("FLATPAK_ID", "") if os.path.isfile("/.flatpak-info") else ""
+
+
 def isWindowsConsole():
     return os.path.basename(sys.executable) == "SyncplayConsole.exe"
 

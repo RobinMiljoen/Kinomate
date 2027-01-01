@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>io.github.robinmiljoen.SyncBloom</id>
+  <name>SyncBloom</name>
+  <summary>Watch videos together</summary>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>GPL-3.0-only AND Apache-2.0</project_license>
+  <developer id="io.github.robinmiljoen"><name>Robin Miljoen</name></developer>
+  <description>
+    <p>Watch films, series and anime in sync with friends. Type a name and a room: who types the same room watches along, also with the normal Syncplay.</p>
+    <p>Built on Syncplay, but not made by the people of Syncplay and not connected to them. The video player mpv is inside.</p>
+  </description>
+  <launchable type="desktop-id">io.github.robinmiljoen.SyncBloom.desktop</launchable>
+  <url type="homepage">https://github.com/RobinMiljoen/SyncBloom-Syncplay</url>
+  <url type="bugtracker">https://github.com/RobinMiljoen/SyncBloom-Syncplay/issues</url>
+  <content_rating type="oars-1.1"><content_attribute id="social-chat">intense</content_attribute></content_rating>
+</component>

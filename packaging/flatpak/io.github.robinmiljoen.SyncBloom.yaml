@@ -1,0 +1,146 @@
+# SyncBloom as a Flatpak, with mpv inside. Build and install it with packaging/flatpak/build.sh
+id: io.github.robinmiljoen.SyncBloom
+runtime: org.freedesktop.Platform
+runtime-version: '26.08'
+sdk: org.freedesktop.Sdk
+command: syncbloom
+separate-locales: false
+
+finish-args:
+  - --socket=wayland
+  - --socket=fallback-x11
+  - --socket=pulseaudio
+  - --share=ipc
+  - --share=network
+  - --device=dri
+  # Your videos, only to read. People have them anywhere, also on other drives
+  - --filesystem=host:ro
+  # Is HDR on? KDE writes that here, and a Flatpak can't ask KDE itself
+  - --filesystem=xdg-config/kwinoutputconfig.json:ro
+  # Here StremBloom hears what was watched
+  - --filesystem=xdg-run/app/io.github.robinmiljoen.StremGlow:create
+  # The screen stays on while a video plays
+  - --talk-name=org.freedesktop.ScreenSaver
+
+cleanup:
+  - /include
+  - /lib/pkgconfig
+  - /share/man
+  - /share/doc
+  - '*.la'
+  - '*.a'
+
+modules:
+  # mpv and what it needs. Versions and sources are those of mpv's own Flatpak: https://github.com/flathub/io.mpv.Mpv
+  - name: libXpresent
+    buildsystem: autotools
+    sources:
+      - type: git
+        url: https://gitlab.freedesktop.org/xorg/lib/libxpresent.git
+        tag: libXpresent-1.0.2
+        commit: 4d92149372461bf575e8a09b1064a2884c38c3aa
+
+  - name: luajit
+    no-autogen: true
+    make-args: [BUILDMODE=dynamic, 'PREFIX=${FLATPAK_DEST}']
+    make-install-args: ['PREFIX=${FLATPAK_DEST}']
+    cleanup: [/bin]
+    sources:
+      - type: git
+        url: https://github.com/openresty/luajit2.git
+        tag: v2.1-20261117
+        commit: 2769af8852a4b32687dfdfc55040c4cb4e6a8417
+
+  - name: uchardet
+    buildsystem: cmake-ninja
+    config-opts: [-DCMAKE_BUILD_TYPE=Release, -DBUILD_STATIC=0, -DCMAKE_POLICY_VERSION_MINIMUM=3.5]
+    cleanup: [/bin]
+    sources:
+      - type: archive
+        url: https://www.freedesktop.org/software/uchardet/releases/uchardet-0.0.8.tar.xz
+        sha256: e97a60cfc00a1c147a674b097bb1422abd9fa78a2d9ce3f3fdcc2e78a34ac5f0
+
+  - name: libass
+    config-opts: [--disable-static, --enable-asm, --enable-harfbuzz, --enable-fontconfig]
+    sources:
+      - type: git
+        url: https://github.com/libass/libass.git
+        tag: 0.17.5
+        commit: 4a05d8127f525943ebf45fdc6497c9e665947f0d
+
+  - name: libplacebo
+    buildsystem: meson
+    config-opts: [-Dvulkan=enabled, -Dshaderc=enabled, -Ddemos=false]
+    sources:
+      - type: git
+        url: https://github.com/haasn/libplacebo.git  # The same commit as on code.videolan.org
+        tag: v7.387.0
+        commit: 275f7dea27924cdd34ab2e6c20e448b6bc4fab65
+
+  - name: mpv
+    buildsystem: meson
+    config-opts:
+      - -Dbuild-date=false
+      - -Dcplayer=true
+      - -Dlibmpv=true
+      - -Dmanpage-build=disabled
+      - -Dlua=enabled
+      - -Duchardet=enabled
+      - -Dlcms2=enabled
+      - -Dpulse=enabled
+      - -Dwayland=enabled
+      - -Dx11=enabled
+      - -Dgl=enabled
+      - -Dplain-gl=enabled
+      - -Degl-wayland=enabled
+      - -Degl-x11=enabled
+      - -Dvulkan=enabled
+      - -Dvaapi=enabled
+      - -Dvaapi-wayland=enabled
+      - -Dvaapi-x11=enabled
+      - -Dcuda-hwaccel=enabled
+      - -Dcuda-interop=enabled
+    cleanup:
+      - /share/applications
+      - /share/icons
+      - /share/metainfo
+      - /share/bash-completion
+      - /share/zsh
+    sources:
+      - type: git
+        url: https://github.com/mpv-player/mpv.git
+        tag: v0.42.0
+        commit: b0841e8c4d156b8403dc1876c4cbd9011eb583f3
+
+  # Qt's part for the internet does not start without it
+  - name: krb5
+    subdir: src
+    config-opts: [--disable-static, --disable-rpath, --without-system-verto, --localstatedir=/var]
+    cleanup: [/bin, /sbin, /share/examples, /share/et, /share/locale, /lib/krb5]
+    sources:
+      - type: archive
+        url: https://kerberos.org/dist/krb5/1.22/krb5-1.22.5.tar.gz
+        sha256: b46a99a5e56ea8f027e9315dd0a149f37b72257d56c61d415d6293d43674f43d
+
+  # Qt and the other Python packages, the same versions as in the AppImage. Made by python-packages.py
+  - python-packages.json
+
+  - name: syncbloom
+    buildsystem: simple
+    build-commands:
+      - mkdir -p /app/share/syncbloom /app/share/licenses/io.github.robinmiljoen.SyncBloom
+      - cp -r syncplay syncplayClient.py /app/share/syncbloom/
+      - find /app/share/syncbloom -name __pycache__ -prune -exec rm -r {} +
+      - cp LICENSE NOTICE.md LICENSES/Apache-2.0.txt /app/share/licenses/io.github.robinmiljoen.SyncBloom/
+      - install -Dm755 packaging/flatpak/syncbloom.sh /app/bin/syncbloom
+      - install -Dm644 packaging/flatpak/io.github.robinmiljoen.SyncBloom.desktop -t /app/share/applications
+      - install -Dm644 packaging/flatpak/io.github.robinmiljoen.SyncBloom.metainfo.xml -t /app/share/metainfo
+      - |
+        for folder in syncplay/resources/hicolor/*/; do
+          install -Dm644 "$folder/apps/syncplay.png" "/app/share/icons/hicolor/$(basename "$folder")/apps/io.github.robinmiljoen.SyncBloom.png"
+        done
+      - python3 -m compileall -q /app/share/syncbloom
+    sources:
+      - type: dir
+        path: ../..
+        skip: [.git, build, dist, venv, tests, .github]

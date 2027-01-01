@@ -15,6 +15,28 @@ For Windows 10 or 11 (64-bit). Everything you need comes along.
 To remove it: Windows' Settings, Apps.
 
 ## Get it on Linux
+**The same for every Linux.** The video player is inside, so there is nothing else to install. For a 64-bit PC that has Flatpak (most have it, CachyOS and Arch: `sudo pacman -S --needed flatpak`). Copy these into a terminal, one at a time.
+
+**1. Download it:**
+```bash
+curl -fL -o ~/SyncBloom.flatpak https://github.com/RobinMiljoen/SyncBloom-Syncplay/releases/latest/download/SyncBloom.flatpak
+```
+**2. Install it.** It asks a question: press Enter. The first time it can also download a base of several hundred MB.
+```bash
+flatpak install --user ~/SyncBloom.flatpak
+```
+**3. Open SyncBloom** from your app menu, type your name and a room, and click **Join**. Not in the menu yet? Log out and in once, or:
+```bash
+flatpak run io.github.robinmiljoen.SyncBloom
+```
+
+This Flatpak is new and only tried briefly. It does not update by itself yet: for a new version, do steps 1 and 2 again. Does something not work? Use the AppImage below.
+
+Remove it: `flatpak uninstall --user io.github.robinmiljoen.SyncBloom`
+
+## Or the AppImage
+This one uses the mpv or VLC of your own computer.
+
 For a 64-bit PC. Open a terminal and do these three steps.
 
 **1. Install mpv,** the video player that SyncBloom uses. **Copy only the line for your Linux:**

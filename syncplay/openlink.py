@@ -14,7 +14,7 @@ from PySide6.QtCore import QLockFile, QStandardPaths
 
 from syncplay import constants
 from syncplay.updater import getOwnFile
-from syncplay.utils import isWindows
+from syncplay.utils import getFlatpakName, isWindows
 from syncplay.vendor.Qt import QtCore, QtNetwork, QtWidgets
 
 MAX_LINK_LENGTH = 8000
@@ -51,7 +51,9 @@ def getMeetingPlace(iniPath):
     name = "syncbloom-" + hashlib.sha256(os.path.realpath(iniPath).encode("utf-8", "surrogateescape")).hexdigest()[:16]
     if isWindows():
         return name
-    return os.path.join(QStandardPaths.writableLocation(QStandardPaths.RuntimeLocation), name)
+    # A Flatpak that is started twice only shares this one folder with itself
+    folder = ("app", getFlatpakName()) if getFlatpakName() else ()
+    return os.path.join(QStandardPaths.writableLocation(QStandardPaths.RuntimeLocation), *folder, name)
 
 
 def sendToOpenSyncBloom(place, link, token):

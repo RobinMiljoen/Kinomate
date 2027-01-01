@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=SyncBloom
+Comment=Watch videos together
+Exec=syncbloom %u
+Icon=io.github.robinmiljoen.SyncBloom
+Categories=AudioVideo;Video;
+Keywords=syncplay;watch;together;video;sync;
+MimeType=x-scheme-handler/syncbloom;x-scheme-handler/kinomate;

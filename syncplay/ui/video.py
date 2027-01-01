@@ -17,7 +17,7 @@ from PySide6 import QtCore, QtDBus, QtGui, QtWidgets  # Not through vendor/Qt.py
 from PySide6.QtCore import Qt
 
 from syncplay.messages import getMessage
-from syncplay.utils import isLinux, isWindows
+from syncplay.utils import getFlatpakName, isLinux, isWindows
 
 WHEEL_STEP = 120  # One click of a normal mouse wheel
 COMMAND_LINE_ENDINGS = ("-append", "-add", "-pre", "-set", "-remove", "-del", "-clr", "-toggle")
@@ -55,13 +55,31 @@ def getKeyName(event):
 
 def isHdrOn(screen):
     """Is HDR switched on for this screen? KDE knows. Others can't tell us, and then the video is shown as normal."""
+    if QtWidgets.QApplication.platformName() != "wayland":
+        return False
+    if getFlatpakName():
+        return isHdrOnInSettings(screen.name())
     tool = shutil.which("kscreen-doctor")
-    if not tool or QtWidgets.QApplication.platformName() != "wayland":
+    if not tool:
         return False
     try:
         answer = subprocess.run([tool, "-j"], capture_output=True, timeout=3, check=True).stdout
         return any(output.get("name") == screen.name() and output.get("hdr") is True for output in json.loads(answer)["outputs"])
     except (OSError, subprocess.SubprocessError, ValueError, KeyError, AttributeError) as e:
+        print("Could not see if HDR is on: {}".format(e))
+        return False
+
+
+def isHdrOnInSettings(name):
+    """A Flatpak can't ask KDE, but may read where KDE keeps it. It sees how that was when SyncBloom started."""
+    path = os.path.join(os.environ.get("HOST_XDG_CONFIG_HOME") or os.path.expanduser("~/.config"), "kwinoutputconfig.json")
+    if not os.path.isfile(path):  # Not KDE
+        return False
+    try:
+        with open(path, encoding="utf-8") as file:
+            outputs = next(part["data"] for part in json.load(file) if part["name"] == "outputs")
+        return any(output.get("connectorName") == name and output.get("highDynamicRange") is True for output in outputs)
+    except (OSError, ValueError, KeyError, TypeError, AttributeError, StopIteration) as e:
         print("Could not see if HDR is on: {}".format(e))
         return False
 

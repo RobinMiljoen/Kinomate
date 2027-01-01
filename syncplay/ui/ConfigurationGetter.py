@@ -12,7 +12,7 @@ from configparser import ConfigParser, DEFAULTSECT
 from syncplay import constants, utils, version, milestone
 from syncplay.messages import getMessage, setLanguage, isValidLanguage
 from syncplay.players.playerFactory import PlayerFactory
-from syncplay.utils import isMacOS, isWindows
+from syncplay.utils import getFlatpakName, isMacOS, isWindows
 
 
 class InvalidConfigValue(Exception):
@@ -548,7 +548,7 @@ class ConfigurationGetter(object):
                     raise ImportError("Failed to identify compatible version of PySide.")
                 if QCoreApplication.instance() is None:
                     self.app = QtWidgets.QApplication(sys.argv)
-                    self.app.setDesktopFileName("syncbloom")
+                    self.app.setDesktopFileName(getFlatpakName() or "syncbloom")
                     if isWindows():
                         try:
                             from syncplay.vendor import darkdetect

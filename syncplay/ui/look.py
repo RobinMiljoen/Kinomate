@@ -9,7 +9,7 @@ from syncplay import constants, updater, utils, videoprogram
 from syncplay.messages import getMessage
 from syncplay.players import glow
 from syncplay.ui.video import Video
-from syncplay.utils import getTitle
+from syncplay.utils import getFlatpakName, getTitle
 from syncplay.vendor.Qt import QtCore, QtGui, QtWidgets
 from syncplay.vendor.Qt.QtCore import Qt
 
@@ -251,7 +251,8 @@ class RoomLook(QtCore.QObject):
         menu.addSeparator()
         for action in (window.userguideAction, window.about, window.exitAction):
             menu.addAction(action)
-        menu.insertAction(window.about, menu.addAction(getMessage("new-version-menu-label"), lambda: self.update.check(True)))
+        if not getFlatpakName():
+            menu.insertAction(window.about, menu.addAction(getMessage("new-version-menu-label"), lambda: self.update.check(True)))
         for action in menu.actions() + more.actions():
             action.setIcon(QtGui.QIcon())
         if window.editMenu is None:  # Only macOS has a real menu bar, at the top of the screen
@@ -640,7 +641,8 @@ class UpdateNote(object):
         self.timer = QtCore.QTimer(window)
         self.timer.setSingleShot(True)
         self.timer.timeout.connect(self.check)
-        self.timer.start(UPDATE_CHECK_DELAY)
+        if not getFlatpakName():
+            self.timer.start(UPDATE_CHECK_DELAY)
 
     def show(self, text, do=None, later=None):
         """do is None, "update" or "page"."""
