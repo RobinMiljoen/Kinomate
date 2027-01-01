@@ -30,6 +30,7 @@ IsRuntime=false
 GPGKey=$(base64 --wrap=0 "$public")
 RuntimeRepo=$flathub
 R
+cp "$site/SyncBloom.flatpakref" "$signed/"  # Also in the release: GitHub counts downloads there, not on our page
 sed -n "s/^syncbloom_version = '\(.*\)'.*/\1/p" syncplay/__init__.py > "$site/version.txt"  # The app reads this when it starts
 [ -s "$site/version.txt" ]
 cat > "$site/index.html" <<H

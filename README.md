@@ -19,7 +19,7 @@ To remove it: Windows' Settings, Apps.
 
 **1. Install it.** Copy this into a terminal, and answer every question with `y`. The first time it also downloads a base, up to about 1 GB.
 ```bash
-flatpak install --user https://robinmiljoen.github.io/SyncBloom-Syncplay/SyncBloom.flatpakref
+flatpak install --user https://github.com/RobinMiljoen/SyncBloom-Syncplay/releases/latest/download/SyncBloom.flatpakref
 ```
 **2. Open SyncBloom** from your app menu, type your name and a room, and click **Join**. Friends who type the same room watch along.
 

@@ -6,7 +6,7 @@ Watch films, series and anime in sync with friends. Friends can also keep using 
 
 **Linux** (64-bit, the same for every Linux, the video player comes along): type this in a terminal, and answer every question with `y`. After that SyncBloom is in your app menu, and it updates with the Update button.
 ```
-flatpak install --user https://robinmiljoen.github.io/SyncBloom-Syncplay/SyncBloom.flatpakref
+flatpak install --user https://github.com/RobinMiljoen/SyncBloom-Syncplay/releases/latest/download/SyncBloom.flatpakref
 ```
 No Flatpak, or do you want to use your own mpv or VLC? See [other ways to install](https://github.com/RobinMiljoen/SyncBloom-Syncplay#other-ways-to-install).
 
