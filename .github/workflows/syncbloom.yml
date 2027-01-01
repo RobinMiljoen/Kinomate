@@ -139,9 +139,80 @@ jobs:
           sudo apt-get install -yq --no-install-recommends libmpv2 xvfb xauth libgl1-mesa-dri libegl1 libxcb-cursor0
           QT_QPA_PLATFORM=xcb xvfb-run -a -s "-screen 0 1280x800x24" python tests/appimage.py SyncBloom-Linux.AppImage inside
 
+  flatpak:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v5
+      - run: |
+          sudo apt-get update -q
+          sudo apt-get install -yq flatpak
+          sudo sysctl kernel.apparmor_restrict_unprivileged_userns=0  # Or Ubuntu does not let the builder make its sandbox
+          dbus-run-session packaging/flatpak/build.sh
+      - uses: actions/upload-artifact@v6
+        with:
+          name: flatpak-unsigned
+          path: build/flatpak/SyncBloom.flatpak
+          if-no-files-found: error
+
+  # Only this job has the key, and only for a release. It runs nothing that was downloaded for the build
+  flatpak-sign:
+    needs: flatpak
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v6
+        with:
+          name: flatpak-unsigned
+          path: build/signed
+      - if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          KEY: ${{ secrets.FLATPAK_GPG_KEY }}
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -yq flatpak ostree
+          export GNUPGHOME=$(mktemp -d)
+          gpg --batch --quiet --import <<< "$KEY"
+          mv build/signed/SyncBloom.flatpak unsigned.flatpak
+          packaging/flatpak/site.sh unsigned.flatpak
+          rm -rf "$GNUPGHOME"
+      - uses: actions/upload-artifact@v6
+        with:
+          name: flatpak
+          path: build/signed/SyncBloom.flatpak
+          if-no-files-found: error
+      - if: startsWith(github.ref, 'refs/tags/v')
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: build/site
+
+  flatpak-test:
+    needs: flatpak-sign
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v6
+        with:
+          name: flatpak
+      - name: Install it
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -yq flatpak xvfb xauth
+          sudo sysctl kernel.apparmor_restrict_unprivileged_userns=0
+          flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
+          flatpak install --user --noninteractive ./SyncBloom.flatpak
+      - name: Test it, without a screen and with the video in the window
+        run: |
+          export XDG_RUNTIME_DIR=$(mktemp -d); chmod 700 "$XDG_RUNTIME_DIR"
+          test="flatpak run --user --filesystem=$PWD --command=python3 io.github.robinmiljoen.SyncBloom $PWD/tests/appimage.py /app/bin/syncbloom"
+          dbus-run-session $test
+          dbus-run-session xvfb-run -a -s "-screen 0 1280x800x24" $test inside
+
   release:
     if: startsWith(github.ref, 'refs/tags/v')
-    needs: [windows-test, linux-test]
+    needs: [windows-test, linux-test, flatpak-test]
     runs-on: ubuntu-24.04
     permissions:
       contents: write
@@ -160,4 +231,17 @@ jobs:
           # The Update button of Kinomate 0.5 to 0.7, our old name, looks for these two names. They are the same files
           cp files/windows/SyncBloom-Setup.exe files/windows/Kinomate-Setup.exe
           cp files/linux/SyncBloom-Linux.AppImage files/linux/Kinomate-Linux.AppImage
-          gh release create "$TAG" files/windows/SyncBloom-Setup.exe files/linux/SyncBloom-Linux.AppImage files/windows/Kinomate-Setup.exe files/linux/Kinomate-Linux.AppImage --verify-tag --title "SyncBloom $version" --notes-file packaging/release-notes.md
+          gh release create "$TAG" files/windows/SyncBloom-Setup.exe files/linux/SyncBloom-Linux.AppImage files/flatpak/SyncBloom.flatpak files/windows/Kinomate-Setup.exe files/linux/Kinomate-Linux.AppImage --verify-tag --title "SyncBloom $version" --notes-file packaging/release-notes.md
+
+  # The page that the Flatpak updates from: https://robinmiljoen.github.io/SyncBloom-Syncplay
+  # Failed after the release was made? Run only this job again, on the page of this run
+  updates:
+    needs: release
+    runs-on: ubuntu-24.04
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+    steps:
+      - uses: actions/deploy-pages@v5

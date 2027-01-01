@@ -42,7 +42,7 @@ def isBSD():
 
 
 def getFlatpakName():
-    """Our name as a Flatpak, or an empty text if we are not one. Then we can't use programs of the computer, and Flatpak does the updates."""
+    """Our name as a Flatpak, or an empty text if we are not one. Then we can't use programs of the computer, and Flatpak does the updates: flatpakupdate.py."""
     return os.environ.get("FLATPAK_ID", "") if os.path.isfile("/.flatpak-info") else ""
 
 

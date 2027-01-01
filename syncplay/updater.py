@@ -16,11 +16,13 @@ import urllib.parse
 import urllib.request
 
 from syncplay import syncbloom_version
-from syncplay.utils import isWindows
+from syncplay.utils import getFlatpakName, isWindows
 
 API = "https://api.github.com/repos/RobinMiljoen/SyncBloom-Syncplay/releases/latest"
 DOWNLOADS = "https://github.com/RobinMiljoen/SyncBloom-Syncplay/releases/download"
 PAGE = "https://github.com/RobinMiljoen/SyncBloom-Syncplay/releases/latest"
+FLATPAK_VERSION = "https://robinmiljoen.github.io/SyncBloom-Syncplay/version.txt"  # Flatpak gets new versions from this page
+FLATPAK_ORIGIN = "https://robinmiljoen.github.io"  # Only asked by the Flatpak
 # Nothing else is ever asked, also not when GitHub sends us on. The last two are where GitHub keeps the files
 ORIGINS = ("https://api.github.com", "https://github.com", "https://release-assets.githubusercontent.com", "https://objects.githubusercontent.com")
 TIMEOUT = 15  # Seconds without any answer
@@ -43,7 +45,7 @@ class UpdateError(Exception):
 
 def checkOrigin(url):
     parts = urllib.parse.urlsplit(url)
-    if "{}://{}".format(parts.scheme, parts.netloc) not in ORIGINS:
+    if "{}://{}".format(parts.scheme, parts.netloc) not in ORIGINS + ((FLATPAK_ORIGIN,) if getFlatpakName() else ()):
         raise OSError("SyncBloom does not get updates from {}".format(parts.netloc))
 
 
@@ -119,8 +121,23 @@ def removeLeftovers():
                 os.remove(file.path)
 
 
+def canInstall():
+    return bool(getFlatpakName() or getOwnFile())
+
+
+def getNewestFlatpak():
+    data = bytearray()
+    read(FLATPAK_VERSION, 100, MAX_ANSWER_TIME, data.extend)
+    version = data.decode("utf-8").strip()
+    if not re.fullmatch(r"[0-9]{1,6}(\.[0-9]{1,6}){0,3}", version):
+        raise ValueError("Our page gave an odd answer")
+    return Release(version, None, None, None) if getNumbers(version) > getNumbers(syncbloom_version) else None
+
+
 def getNewest():
     """The release that is newer than this SyncBloom, or None. An error if there is no answer, or an odd one."""
+    if getFlatpakName():
+        return getNewestFlatpak()
     data = bytearray()
     read(API, MAX_ANSWER, MAX_ANSWER_TIME, data.extend)
     release = json.loads(data.decode("utf-8"))
@@ -139,6 +156,17 @@ def getNewest():
 
 def install(release, progress):
     """Download the new version, check it, put it in place and start it. After this, SyncBloom has to close."""
+    if getFlatpakName():
+        from syncplay import flatpakupdate
+        try:
+            flatpakupdate.install(progress)
+        except flatpakupdate.FlatpakError as error:
+            raise UpdateError("new-version-other-error", error) from error
+        try:
+            flatpakupdate.startNewVersion()
+        except OSError as error:
+            raise UpdateError("new-version-start-error", error) from error
+        return
     own = getOwnFile()
     checkRelease(release)
     try:

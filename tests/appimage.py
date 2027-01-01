@@ -1,4 +1,5 @@
-"""Runs the Linux download with a real mpv and a pretend friend: python tests/appimage.py <SyncBloom-Linux.AppImage> [inside]
+"""Runs a Linux download with a real mpv and a pretend friend: python tests/appimage.py <SyncBloom-Linux.AppImage> [inside]
+For the Flatpak: flatpak run --filesystem=$PWD --command=python3 io.github.robinmiljoen.SyncBloom tests/appimage.py /app/bin/syncbloom [inside]
 No window and no sound. Your own settings are not touched. With "inside" it needs a screen, and the video must be in the window."""
 import glob
 import json
@@ -16,6 +17,7 @@ app = os.path.abspath(sys.argv[1])
 inside = "inside" in sys.argv[2:]
 work = tempfile.mkdtemp(prefix="syncbloom-appimage-")
 bad = []
+flatpak = os.environ.get("FLATPAK_ID")
 
 
 def ok(what, right, note=""):
@@ -53,7 +55,7 @@ def mpv(name):
                 return json.loads(line).get("data")
 
 
-for folder in ("run", "config", "data"):
+for folder in ["run", "config", "data"] + (["run/app", "run/app/" + flatpak] if flatpak else []):
     os.makedirs(work + "/" + folder, mode=0o700)
 with open(work + "/config/syncbloom.ini", "w", encoding="utf-8") as file:
     file.write("[client_settings]\nforceguiprompt = False\n[general]\nlanguage = en\ncheckforupdatesautomatically = False\n")
@@ -76,11 +78,12 @@ try:
     if players:
         with open("/proc/%d/environ" % players[0], "rb") as file:
             ok("the player gets the computer's own libraries", b"/_internal" not in file.read())
-    with open("/proc/%d/environ" % syncbloom.pid, "rb") as file:
-        settings = dict(line.split(b"=", 1) for line in file.read().split(b"\0") if b"=" in line)
-    program = os.readlink("/proc/%d/exe" % syncbloom.pid)
-    ok("the Update button can find the AppImage", os.path.realpath(settings.get(b"APPIMAGE", b"").decode()) == os.path.realpath(app)
-       and program.startswith(os.path.realpath(settings.get(b"APPDIR", b"/none").decode()) + "/"), program)
+    if not flatpak:
+        with open("/proc/%d/environ" % syncbloom.pid, "rb") as file:
+            settings = dict(line.split(b"=", 1) for line in file.read().split(b"\0") if b"=" in line)
+        program = os.readlink("/proc/%d/exe" % syncbloom.pid)
+        ok("the Update button can find the AppImage", os.path.realpath(settings.get(b"APPIMAGE", b"").decode()) == os.path.realpath(app)
+           and program.startswith(os.path.realpath(settings.get(b"APPDIR", b"/none").decode()) + "/"), program)
     tell("play")
     time.sleep(4)
     ok("plays along", (mpv("time-pos") or 0) > 2, mpv("time-pos"))
