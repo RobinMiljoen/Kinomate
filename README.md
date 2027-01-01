@@ -15,18 +15,23 @@ For Windows 10 or 11 (64-bit). Everything you need comes along.
 To remove it: Windows' Settings, Apps.
 
 ## Get it on Linux
-For a 64-bit PC. Open a terminal and copy these three commands, one at a time.
+For a 64-bit PC. Open a terminal and do these three steps.
 
-**1. Install mpv,** the video player that SyncBloom uses.
+**1. Install mpv,** the video player that SyncBloom uses. **Copy only the line for your Linux:**
 
-Ubuntu, Mint or Debian:
-```bash
-sudo apt install mpv libmpv2
-```
-Arch or CachyOS:
+**Arch, CachyOS, EndeavourOS or Manjaro:**
 ```bash
 sudo pacman -S --needed mpv
 ```
+**Ubuntu, Mint, Debian or Pop!_OS:**
+```bash
+sudo apt install mpv libmpv2
+```
+**Fedora:**
+```bash
+sudo dnf install mpv mpv-libs
+```
+Does it say `apt: command not found`, or the same about `pacman` or `dnf`? Then that line is for another Linux. Take one of the others, nothing is broken.
 
 **2. Download SyncBloom** to your home folder:
 ```bash
