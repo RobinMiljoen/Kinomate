@@ -22,6 +22,7 @@ MAX_MESSAGE_LENGTH = 20 * MAX_LINK_LENGTH
 CONNECT_TIME = 1000  # Milliseconds
 ANSWER_TIME = 8000  # SyncBloom can be busy starting
 TAKE_OVER_TIME = 3000
+STREMBLOOM_TIME = 1000  # It answers at once, also when its page is busy
 
 receiver = None  # The one of this SyncBloom
 
@@ -68,6 +69,30 @@ def sendToOpenSyncBloom(place, link, token):
     if not connection.waitForReadyRead(ANSWER_TIME) or bytes(connection.readAll()) != b"ok\n":
         raise NoAnswer()
     return True
+
+
+def askStremBloom(place, link, parent, answer):
+    """answer(True) if StremBloom says that someone just clicked this video there. Websites can't reach the place where it listens."""
+    if isWindows():  # Another user of the PC can open that pipe first, and would say yes to everything
+        answer(False)
+        return
+    connection = QtNetwork.QLocalSocket(parent)
+    waiting = [answer]
+
+    def done(isClicked):
+        if waiting:
+            connection.deleteLater()
+            waiting.pop()(isClicked)
+
+    def read():
+        if connection.canReadLine():
+            done(bytes(connection.readLine()) == b"yes\n")
+
+    connection.connected.connect(lambda: connection.write(json.dumps({"opened": link}).encode("utf-8") + b"\n"))
+    connection.readyRead.connect(read)
+    connection.errorOccurred.connect(lambda error: done(False))  # Not open, or an older one that does not know the question
+    QtCore.QTimer.singleShot(STREMBLOOM_TIME, connection, lambda: done(False))
+    connection.connectToServer(place)
 
 
 def bringToFront(token):

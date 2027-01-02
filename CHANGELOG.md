@@ -7,6 +7,7 @@ Every version has its part here, and that becomes the text of its release. Until
 - After 5 seconds of playing it is in Stremio's Continue Watching, and add-ons such as animeo hear it, just as if you played it in Stremio. Before, that took a minute, and AniList only heard it at the end.
 - Did Stremio not hear it, because StremBloom was closed or busy? SyncBloom tries again every minute while you watch.
 - A quick look now also changes your place in Stremio, like in Stremio itself.
+- **Linux: a video you open from StremBloom plays without a question.** SyncBloom asks StremBloom if you clicked it there. Links from websites still ask first, and on Windows the question stays for now.
 
 ## 0.9.3
 **One command installs SyncBloom on every Linux now,** with the video player mpv inside.

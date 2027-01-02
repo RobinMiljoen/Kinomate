@@ -20,7 +20,7 @@ from syncplay.ui.consoleUI import ConsoleUI
 from syncplay.utils import resourcespath
 from syncplay.utils import isLinux, isWindows, isMacOS
 from syncplay.utils import formatTime, sameFilename, sameFilesize, sameFileduration, RoomPasswordProvider, formatSize, isURL
-from syncplay.watched import Watched
+from syncplay.watched import Watched, getPlace
 from syncplay.vendor import Qt
 from syncplay.vendor.Qt import QtCore, QtWidgets, QtGui, __binding__, __binding_version__, __qt_version__, IsPySide, IsPySide2, IsPySide6
 from syncplay.vendor.Qt.QtCore import Qt, QSettings, QSize, QPoint, QUrl, QLine
@@ -1420,7 +1420,18 @@ class MainWindow(QtWidgets.QMainWindow):
             return
         link, self.outsideLink, self.outsideLinkTries = self.outsideLink, None, 0
         self.outsideLinkTimer.stop()
+        self.checkedLink = link
         if client.mayPlayFromOutside(link):
+            self.playLink(link)
+        elif client.isStremioLink(link):
+            openlink.askStremBloom(getPlace(), link, self, lambda isClicked: self.openCheckedLink(link, isClicked))
+        else:
+            self.askToOpenLink(link, getMessage("openlink-otherapp"), isFromOutside=True)
+
+    def openCheckedLink(self, link, isClicked):
+        if link is not self.checkedLink:  # A newer one came in between
+            return
+        if isClicked:
             self.playLink(link)
         else:
             self.askToOpenLink(link, getMessage("openlink-otherapp"), isFromOutside=True)
@@ -2282,6 +2293,7 @@ class MainWindow(QtWidgets.QMainWindow):
         self.isVideoMoving = False
         self.isAskedLinkFromOutside = False
         self.outsideLink = None
+        self.checkedLink = None
         self.outsideLinkTries = 0
         self.outsideLinkTimer = QtCore.QTimer(self)
         self.outsideLinkTimer.setInterval(500)

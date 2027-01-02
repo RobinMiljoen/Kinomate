@@ -25,7 +25,17 @@ def go():
 def run(self): QtCore.QTimer.singleShot(500,go); return run_(self)
 G.GuiConfiguration.run=run
 cfg=ConfigurationGetter().getConfiguration(); cfg.update(mediaSearchDirectories=[V],playerPath=player,playerArgs=['--vo=null','--ao=null'],trustedDomains=['youtube.com','youtu.be'])
-from syncplay import openlink
+from syncplay import openlink,watched
+class StremBloom:  # A pretend one: it says yes once to a link that its user clicked, like the real one
+    def __init__(self): self.clicked=[]; self.asked=[]; self.answers=True; self.open=[]; self.server=QtNetwork.QLocalServer(); self.server.newConnection.connect(self.new)
+    def new(self): c=self.server.nextPendingConnection(); self.open.append(c); c.readyRead.connect(lambda:self.read(c)); self.read(c)
+    def read(self,c):
+        if not c.canReadLine(): return
+        link=json.loads(bytes(c.readLine()))['opened']; self.asked.append(link); mine=link in self.clicked
+        if mine: self.clicked.remove(link)
+        if self.answers: c.write(b'yes\n' if mine else b'no\n'); c.flush()
+from syncplay.ui import gui as window
+PLACE=out+'.sb'; watched.getPlace=window.getPlace=lambda:PLACE  # Never the real one
 good=[S+'0'+LONG,'https://a.example/x y'.replace(' ','%20'),'https://a.example/?a=1&b=2#c']
 ok('links come through whole',all(openlink.getLink(address(x))==x for x in good))
 wrong=['syncbloom:','syncbloom://','syncbloom://play','syncbloom://play?link=','syncbloom://other?link=http%3A%2F%2Fa.example','syncbloom://play?link=http%3A%2F%2Fa.example&link=http%3A%2F%2Fb.example','syncbloom://[','syncbloom://play?link=%ff']+[address(x) for x in ('file:///etc/passwd','javascript:alert(1)','--script=/tmp/x.lua','http://a.example/ --x','http://a.example/\nquit','edl://x','http://a.example/'+'x'*9000)]
@@ -66,6 +76,13 @@ def b9():
 def b10(): ok('rubbish changes nothing',name()==O+'4'); second(address(S+'5')); second(address(S+'5'))
 def a11(): asks('the same link twice at once: one question',O+'4'); gui.linkOpenButton.click()
 def b11(): ok('the same link twice at once: one video, one mpv',name()==S+'5' and len(kids())==1 and [p.poll() for p in started]==[0]*len(started))
+def c1():
+    global sb; sb=StremBloom(); assert sb.server.listen(PLACE),sb.server.errorString(); sb.clicked=[S+'6'+LONG]; second(address(S+'6'+LONG))
+def c2(): L(name(),sb.asked); ok('a video that was clicked in StremBloom plays without a question',name()==S+'6'+LONG and not gui.linkFrame.isVisible() and sb.asked==[S+'6'+LONG]); second(address(S+'7'))
+def c3(): asks('one that StremBloom did not open still asks',S+'6'+LONG); gui.linkIgnoreButton.click(); sb.clicked=[S+'8']; second(address(S+'8?x=1'))
+def c4(): asks('and so does one that only looks like it',S+'6'+LONG); gui.linkIgnoreButton.click(); sb.clicked=[O+'8']; n=len(sb.asked); second(address(O+'8')); sb.n=n
+def c5(): ok('another site asks, and StremBloom is not even asked',gui.linkFrame.isVisible() and name()==S+'6'+LONG and len(sb.asked)==sb.n); gui.linkIgnoreButton.click(); sb.answers=False; sb.clicked=[S+'9']; second(address(S+'9'))
+def c6(): asks('StremBloom hangs: it asks',S+'6'+LONG); gui.linkIgnoreButton.click(); sb.server.close()
 def deaf():
     place=openlink.receiver._place+'-deaf'; server=QtNetwork.QLocalServer(); server.listen(place); openlink.ANSWER_TIME=300
     try: openlink.sendToOpenSyncBloom(place,S+'0',''); ok('a SyncBloom that hangs is noticed',False)
@@ -76,10 +93,10 @@ def two():
     ok('a second SyncBloom leaves the links to the first',a.listen() and not b.listen()); a.close(); QtCore.QTimer.singleShot(400,lambda:(ok('and takes over when that one closes',b._server.isListening()),b.close()))
     w=openlink.LinkReceiver(place+'x'); w.receive('http://a.example/1'); w.receive(''); got=[]; w.setHandler(got.append); ok('a wrong link does not replace a good one that waits',got==['http://a.example/1'])
 def end(): L('RESULT','FAIL' if bad else 'all right'); gui.close()
-for when,step in ((6,a1),(9,b1),(14,a2),(17,b2),(20,b3),(23,b4),(26,b5),(29,b6),(32,b7),(35,b8),(39,b9),(41,b10),(45,a11),(48,b11),(49,deaf),(51,two),(52,end)):
+for when,step in ((6,a1),(9,b1),(14,a2),(17,b2),(20,b3),(23,b4),(26,b5),(29,b6),(32,b7),(35,b8),(39,b9),(41,b10),(45,a11),(48,b11),(49,c1),(52,c2),(55,c3),(58,c4),(61,c5),(65,c6),(66,deaf),(68,two),(69,end)):
     def run1(step=step):
         try: step()
         except BaseException:
             import traceback; bad.append('error'); L('FAIL',step.__name__,traceback.format_exc())
     reactor.callLater(when,run1)
-reactor.callLater(60,lambda:os._exit(3)); c.start(cfg['host'],cfg['port']); gui.destroyWindows(); sys.exit(bool(bad))
+reactor.callLater(77,lambda:os._exit(3)); c.start(cfg['host'],cfg['port']); gui.destroyWindows(); sys.exit(bool(bad))

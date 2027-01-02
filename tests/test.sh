@@ -39,7 +39,7 @@ for h in wayland x11; do sed "s/hands:/hands, $h:/" "$S/hands-$h/out" | grep -E 
 else echo "NOT TESTED: the video inside the window, that needs kwin_wayland and spectacle"; fi
 wait $R2 || F=1; cat "$S/reconnect.txt"
 H=$S/home-outside; mkdir -p "$H/.config"; printf '[general]\nlanguage = en\ncheckforupdatesautomatically = False\n' > "$H/.config/syncbloom.ini"
-(cd "$H"; HOME=$H XDG_CONFIG_HOME=$H/.config QT_QPA_PLATFORM=offscreen timeout 80 python "$T/outside.py" "$S/proto" /usr/bin/mpv 18989 "$S/outside" "$S/media" > "$S/outside.out" 2>&1; echo "outside exit $?" > "$S/outside.code") & OUT=$!
+(cd "$H"; HOME=$H XDG_CONFIG_HOME=$H/.config QT_QPA_PLATFORM=offscreen timeout 90 python "$T/outside.py" "$S/proto" /usr/bin/mpv 18989 "$S/outside" "$S/media" > "$S/outside.out" 2>&1; echo "outside exit $?" > "$S/outside.code") & OUT=$!
 L=''; x=18980
 for h in file list file-unknown file-cut list-unknown paste dead stremio-closed; do H=$S/home-late-$h; mkdir -p "$H/.config"; printf '[client_settings]\nforceguiprompt = False\n[general]\nlanguage = en\ncheckforupdatesautomatically = False\n' > "$H/.config/syncbloom.ini"
 (cd "$H"; HOME=$H XDG_CONFIG_HOME=$H/.config QT_QPA_PLATFORM=offscreen timeout 40 python "$T/late.py" "$S/proto" /usr/bin/mpv $x "$S/late-$h" "$S/media" $h > "$S/late-$h.out" 2>&1; echo "late-$h exit $?" > "$S/late-$h.code") & L="$L $!"; x=$((x+1)); done; wait $L; wait $G || F=1; cat "$S/glow.txt"
