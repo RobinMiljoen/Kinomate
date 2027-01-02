@@ -2,6 +2,12 @@
 
 Every version has its part here, and that becomes the text of its release. Until 0.7 SyncBloom was called Kinomate.
 
+## 0.9.4
+**An episode counts as soon as it starts.** You need [StremBloom](https://github.com/RobinMiljoen/StremBloom-Stremio) 0.7.2 or newer for AniList.
+- After 5 seconds of playing it is in Stremio's Continue Watching, and add-ons such as animeo hear it, just as if you played it in Stremio. Before, that took a minute, and AniList only heard it at the end.
+- Did Stremio not hear it, because StremBloom was closed or busy? SyncBloom tries again every minute while you watch.
+- A quick look now also changes your place in Stremio, like in Stremio itself.
+
 ## 0.9.3
 **One command installs SyncBloom on every Linux now,** with the video player mpv inside.
 - It is a Flatpak. It is in your app menu, and the Update button works there too.

@@ -1,4 +1,4 @@
-# Part of SyncBloom, GPL-3.0. Tells Stremio what was watched here: finished, or how far. Stremio does the rest: the next
+# Part of SyncBloom, GPL-3.0. Tells Stremio what is watched here: started, how far, and finished. Stremio does the rest: the next
 # episode, your account, and trackers such as AniList. That needs StremBloom, which also puts the episode in the link.
 import json
 import os
@@ -18,12 +18,12 @@ from syncplay.vendor.Qt import QtCore, QtNetwork
 
 TICK = 1000  # Milliseconds
 TELL_EVERY = 180  # Seconds. Stremio itself saves this often too
-LEAST_PLAYED = 60  # Seconds. Who only had a quick look keeps the old place in Stremio
+LEAST_PLAYED = 5  # Seconds. Then it really started, and it counts like in Stremio itself
 FINISHED_AT = 0.9  # Of the video. Stremio goes to the next episode here too
 FINISHED_PLAYED = (300, 0.2)  # Seconds, or this part of the video: skipping to the end is not watching
 LONGEST_STEP = 5  # Seconds between two looks. More is a jump
 ANSWER_TIME = 100000  # Milliseconds. StremBloom answers within 90 seconds
-RETRY, LONGEST_RETRY = 60, 3600  # Seconds
+RETRY, LONGEST_RETRY = 60, 3600  # Seconds. The first one also for a start that Stremio did not hear
 KEEP = 7 * 24 * 3600  # Seconds that a finished video waits for StremBloom
 CLOSE_TIME = 500  # Milliseconds
 
@@ -114,8 +114,8 @@ class Watched(QtCore.QObject):
     def _forget(self):
         self._link = self._video = self._position = None
         self._duration = self._played = self._told = 0
-        self._isFinished = False
-        self._toldAt = time.monotonic()
+        self._isFinished = self._isKnown = False  # Known: Stremio heard that this one started
+        self._toldAt = None
 
     def isOn(self):
         return self._client._config["tellStremio"]
@@ -146,8 +146,13 @@ class Watched(QtCore.QObject):
             report = self._makeReport(True)
             self._waiting.add(report)
             self._send(report)
-        elif time.monotonic() - self._toldAt >= TELL_EVERY:
+        elif self._isTimeToTell():
             self._tellPlace()
+
+    def _isTimeToTell(self):
+        if self._asked:  # StremBloom is still busy with the last one
+            return False
+        return self._toldAt is None or time.monotonic() - self._toldAt >= (TELL_EVERY if self._isKnown else RETRY)
 
     def _makeReport(self, isFinished):
         kind, meta, video = self._video
@@ -188,6 +193,8 @@ class Watched(QtCore.QObject):
         if answer is not None:
             self._waiting.remember()
         if not report["finished"]:
+            if report["link"] == self._link and answer in ("ok", "no"):
+                self._isKnown = True
             return
         if answer in ("ok", "no"):
             self._waiting.remove(id_)

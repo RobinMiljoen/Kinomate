@@ -50,9 +50,10 @@ c,w=new(); start(c,link(0)); play(w,c,0,1430)
 ok('without StremBloom nothing is written down',saved() is None and not said)
 w.close()
 
-s=StremBloom(); s.open(); c,w=new(); start(c,link(0)); play(w,c,0,50)
-ok('a quick look is not told',s.got==[]); play(w,c,51,400)
-ok('the place is told every 3 minutes',[(r['time'],r['played'],r['finished']) for r in s.got]==[(180000,180000,False),(360000,180000,False)],str(s.got))
+s=StremBloom(); s.open(); c,w=new(); start(c,link(0)); play(w,c,0,4); c.position=900; w._look(); [w._look() for _ in range(20)]; settle()
+ok('opening, jumping and a pause are not playing',s.got==[],str(s.got)); c.position=4; w._look(); play(w,c,5,50)
+ok('the start is told after 5 seconds of playing, once',[(r['time'],r['played'],r['finished']) for r in s.got]==[(5000,5000,False)],str(s.got)); play(w,c,51,400)
+ok('then the place is told every 3 minutes',[(r['time'],r['played'],r['finished']) for r in s.got[1:]]==[(185000,180000,False),(365000,180000,False)],str(s.got))
 ok('with the episode',(s.got[0]['type'],s.got[0]['meta'],s.got[0]['video'],s.got[0]['link'],s.got[0]['duration'])==('series','tt1','tt1:1:2',link(0),1440000))
 c.position=1350; w._look(); play(w,c,1351,1355)
 ok('finished after playing for 5 minutes and reaching 90%',s.got[-1]['finished'] and saved()==[] and len(said)==1,str(s.got[-1])); n=len(s.got)
@@ -63,6 +64,13 @@ start(c,link(2)); play(w,c,0,30); c.position=1300; w._look(); play(w,c,1301,1360
 ok('skipping to the end is not finished',not any(r['finished'] for r in s.got[n:]),str(s.got[n:]))
 start(c,link(3)); play(w,c,0,700); c.userlist.currentUser.file['duration']=700; play(w,c,701,703); n=[r for r in s.got if r['finished'] and '/3?' in r['link']]
 ok('a video that breaks off halfway is not finished',n==[])
+n=len(s.got); start(c,link(20)); s.answer=b'later\n'; play(w,c,0,64); ok('Stremio is busy at the start: not told again within a minute',len(s.got)==n+2,str(s.got[n:]))
+play(w,c,65,66); ok('but after a minute it is',len(s.got)==n+3 and s.got[-1]['time']==65000,str(s.got[n:])); s.answer=b'ok\n'; play(w,c,67,125); play(w,c,126,300)
+ok('until Stremio knows it, then every 3 minutes again',[r['time'] for r in s.got[n+3:]]==[125000],str(s.got[n:]))
+n=len(s.got); start(c,link(21)); w._look(); settle(); s.answer=None; play(w,c,0,90); ok('StremBloom is frozen: no second report while the first one waits',len(s.got)==n+2,str(s.got[n:])); s.answer=b'ok\n'
+for x in list(w._asked.values()): x.errorOccurred.emit(QtNetwork.QLocalSocket.LocalSocketError.SocketTimeoutError)
+play(w,c,91,92); ok('and when it is given up, it is told again',len(s.got)==n+3,str(s.got[n:])); play(w,c,93,94)
+n=len(s.got); start(c,link(3)); play(w,c,0,6); ok('a next episode is told at its own start',[r['time'] for r in s.got[n:]]==[94000,5000],str(s.got[n:]))
 n=len(s.got); start(c,A+'4?tr=x'); play(w,c,0,1430); start(c,'https://a.example/?stremio=series%2Ftt1%2Ftt1'); play(w,c,0,1430); start(c,'/home/x/film.mkv'); play(w,c,0,1430)
 ok('other videos are not told, apart from the place of the last one',all('/3?' in r['link'] for r in s.got[n:]),str(s.got[n:]))
 c._config['tellStremio']=False; n=len(s.got); start(c,link(5)); play(w,c,0,1430); ok('switched off: nothing',len(s.got)==n); c._config['tellStremio']=True
